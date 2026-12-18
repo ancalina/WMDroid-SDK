@@ -165,13 +165,13 @@ Replaces a date-key decoration. Low12 bits select the upper triangle; next12 bit
 public void setLunarCalendar(WmLunarCalendar calendar);
 ```
 
-Default null: no lunar captions. Non-null adds captions over the 42 Gregorian cells; null clears them. Load [WmLunarCalendar](/en/api/wmlunarcalendar/) on a worker, then call this setter on the UI thread. The setter performs no pack I/O. It retains the immutable converter; the SDK includes no original year table.
+Default null: no lunar captions. Non-null adds captions over the 42 Gregorian cells and hides appointment decorations. Null removes the captions and restores the retained decorations. Load [WmLunarCalendar](/en/api/wmlunarcalendar/) on a worker, then call this setter on the UI thread. The setter performs no pack I/O. It retains the immutable converter; the SDK includes no original year table.
 
-Gregorian dates, decorations and day/week hit targets remain unchanged. Captions follow row-major order, including adjacent months. If the first cell cannot convert, no captions appear. A later conversion failure keeps earlier captions and stops the remaining cells.
+Gregorian dates, stored decoration flags and day/week hit targets remain unchanged. Captions follow row-major order, including adjacent months. If the first cell cannot convert, no captions appear. A later conversion failure keeps earlier captions and stops the remaining cells.
 
 Caption strings are cached when the converter or cell dates change. Widths and font metrics are cached when geometry refreshes. Drawing does not convert dates. Restyling updates the provided regular font; locale changes do not translate the pack's captions.
 
-Captions use the provided regular font at 24 logical pixels, Android font metrics, and black in every state, including pressed cells and today's pulse. The text's measured right edge is 4 logical pixels before the cell's right edge; its measured bottom edge is 2 before the cell's bottom. Width and height are rounded up. No ellipsis is added. The clip starts at the calculated text x/y and ends at the original cell right/bottom; a long caption can extend left of the cell. Painting follows date numbers, decorations, grid lines and the pulse.
+Captions use the provided regular font at 24 logical pixels, Android font metrics, and black in every state, including pressed cells and today's pulse. The text's measured right edge is 4 logical pixels before the cell's right edge; its measured bottom edge is 2 before the cell's bottom. Width and height are rounded up. No ellipsis is added. The clip starts at the calculated text x/y and ends at the original cell right/bottom; a long caption can extend left of the cell. Painting follows cell backgrounds, date numbers, grid lines and the pulse.
 
 These offsets use the SDK's logical 192-DPI border metric. The native lunar paint DC's inherited font remains unidentified; the regular font and Android rasterization are adaptations, not GDI pixel-equivalence claims. This API uses the SDK's API14 baseline and requires no Calendar provider write.
 

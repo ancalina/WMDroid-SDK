@@ -87,6 +87,10 @@ public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColo
 
 `onWmRestyle`은 `regular`와 `new WmBar(getContext(),true,selection)`으로 갱신한다. `bold`와 `tabColor`는 사용하지 않는다.
 
+## 내비게이션 연장
+
+배치 후 바의 아래쪽이 [WmViewport](/ko/api/wmviewport/) 내용의 아래쪽과 같으면 `WmBar.extensionRow`로 `setNavigationRow`를 호출합니다. 내비게이션 바 영역이 이 바를 이어서 그립니다. `restyle`은 새 배경으로 이를 반복합니다.
+
 ## styleKey
 
 ```java

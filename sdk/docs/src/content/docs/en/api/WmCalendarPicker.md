@@ -5,10 +5,14 @@ slug: en/api/wmcalendarpicker
 [API index](/en/api/)
 
 ```java
-public final class WmCalendarPicker extends LinearLayout implements WmControls.RestyleListener,WmControls.BackHandler
+public final class WmCalendarPicker extends LinearLayout implements WmControls.RestyleListener,WmControls.BackHandler,WmControls.LanguageListener
 ```
 
 Date dropdown combining month title, calendar, month list, and inline year editor. The owner places and dismisses it.
+
+The month list uses [WmCommandMenu](/en/api/wmcommandmenu/) for checked command rows, keyboard focus, and dismissal. It fills the enclosing `WmWindow.popupLayer()` with a natural-size menu anchored at initial touch X−20 and Y=0, right-aligned and clamped to the logical window. Without a `WmWindow`, the nearest ancestor `FrameLayout` supplies local bounds. Restored menus without a preceding tap use the month title's horizontal centre. Year selection uses an inline editor.
+
+The inline year editor converts U+FF10–U+FF19 to ASCII digits for hardware character input, ACTION_MULTIPLE character strings, and IME commitText. Numeric filtering and year-range validation still apply. Direct setText is not normalized. Direct editable replacement retains the ASCII digit filter; setComposingText does not convert digits; only the commitText payload is converted. Finished or detached editors reject stale commitText calls.
 
 ### Constructors
 
@@ -78,6 +82,8 @@ public void restoreInteractionState(Bundle state);
 
 Validates, replaces nested choice state, and restores month scroll or year draft while invalidating old callbacks. Invalid snapshots throw `IllegalArgumentException`. Does not restore the date itself.
 
+A month menu restored before attachment remains pending until its picker attaches. Detaching the picker dismisses its nested menu/editor without committing a pending year draft. The owner must finish the year editor before removal when it needs the draft committed. Ancestor-hosted month menus are removed on the next UI loop after Android’s detach traversal.
+
 ### setOnDateChangeListener
 
 ```java
@@ -126,6 +132,14 @@ public void setLocale(Locale locale);
 
 Updates title/body captions and an open month list/year editor, retaining month-list scroll. Null throws `IllegalArgumentException`.
 
+### onWmLanguageChanged
+
+```java
+public void onWmLanguageChanged(String language);
+```
+
+`WmControls.localizeTree()` passes the catalog language to `setLocale()`. A changed locale relabels the open month menu and preserves its scroll, or updates the inline year editor without committing its draft. An unchanged locale keeps the month menu instance.
+
 ### onWmRestyle
 
 ```java
@@ -133,6 +147,7 @@ public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColo
 ```
 
 Restyles header, month grid, and open choice menu; updates inline year-editor position.
+
 
 ## OnDateListener
 

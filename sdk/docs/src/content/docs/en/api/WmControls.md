@@ -70,6 +70,8 @@ public static void localizeTree(View root,String language);
 
 Null root is a no-op. Updates root's registered text/hint/description, traverses children in index order, then calls that View's `LanguageListener`. Includes hidden/disabled Views. Skips setters when the text is unchanged. Recalculates registered tab widths when their explicit LayoutParams.width is nonnegative.
 
+Each ViewGroup captures its children before traversing them. Reordered children keep that order and run once. Removed children are skipped; newly added children require another call.
+
 Leaves unbound text and EditText input unchanged. Callback/format exceptions propagate without rolling back earlier updates. Passes the original language argument to callbacks.
 
 ## Controls and styling
@@ -134,7 +136,19 @@ Uses the caption/spacing rules of [check](#check) with the SDK radio indicator. 
 public static int tabWidth(TextView view);
 ```
 
-Returns `ceil(width)+32` logical pixels from the current Paint and caption measured by [WmFonts.measure](/en/api/wmfonts/). Recalculate after font/caption changes; this method does not change LayoutParams.
+Returns `max(ceil(captionWidth)+20, 2*(10+2*averageCharWidth))` logical pixels. Measures the native extent caption with [WmFonts.measure](/en/api/wmfonts/). Does not modify LayoutParams.
+
+File-backed fonts loaded by WmFonts use their SFNT metrics when supported. System/caller-created Typefaces and VDMX overrides use Android metrics. These fallback paths do not promise GDI pixel equivalence.
+
+NUL terminates the caption. Below `128` UTF-16 units, extent preprocessing stops at TAB and removes the last `&` in each contiguous run. At `128` units or more, it measures the unprocessed caption. This extent rule differs from displayed mnemonic text.
+
+### tabHeight
+
+```java
+public static int tabHeight(TextView view);
+```
+
+Returns the active font cell height plus `14` logical pixels for bottom-sheet padding and edges. Original Tahoma at text size `24` gives height `43` and minimum width `64`. Use WRAP_CONTENT for the containing WmTabStrip to allow font changes.
 
 ### tab
 
@@ -142,7 +156,11 @@ Returns `ceil(width)+32` logical pixels from the current Paint and caption measu
 public static void tab(TextView view,boolean selected,int tabColor);
 ```
 
-Records the tab role, applies a [WmTabDrawable](/en/api/wmtabdrawable/) background and selected state, and disables touch sounds. Notifies a WmTabStrip parent only when selected changes. Does not set width/click listeners or deselect siblings.
+Records the tab role, applies a [WmTabDrawable](/en/api/wmtabdrawable/) background and selected state, sets horizontal padding `10`, and disables touch sounds. Recalculates nonnegative LayoutParams width/height. Notifies a WmTabStrip parent only when selected changes. Retains click listeners and sibling selection.
+
+Keeps `getText()` unchanged. Zero-width spans hide unescaped `&`; `&&` displays one `&`. Without an enabled QWERTY hardware keyboard, a closed `(&...)` fragment is hidden. With that keyboard, the last unescaped marker underlines its next character. NUL hides the remaining text. Underline rasterization uses Android and is not calibrated to native GDI pixels.
+
+The caption watcher also handles in-place Editable changes. It preserves caller spans and TransformationMethod. Changing the role to `entry` or `button` removes only SDK caption spans and its watcher. WmTabStrip refreshes this policy on Configuration changes; other tab hosts must reapply `tab` or `restyleTree`.
 
 ### background
 
@@ -211,6 +229,8 @@ public static void restyleTree(View root,Typeface regular,Typeface bold,int sele
 ```
 
 Null root is a no-op. Applies smoothing and registered styles to the current View, traverses children in index order, then calls its `RestyleListener`. Includes hidden/disabled Views. The single-font overload supplies the same regular/bold value.
+
+Each ViewGroup uses the same child snapshot rules as [localizeTree](#localizetree). Callbacks can remove or reorder siblings without skipping retained controls.
 
 Unlocked registered text with a bold/button role uses bold when non-null, otherwise regular; no synthetic bold is created. Recalculates explicit nonnegative tab widths and check/radio caption gaps/highlights. Overlapping background roles apply in entryBackground→faceBackground→tab/button/entry order. Text-role branch priority is tab→button→entry→check.
 

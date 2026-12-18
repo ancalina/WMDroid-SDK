@@ -256,4 +256,16 @@ void changed(Value oldValue,Value newValue);
 
 Synchronous notification of a completed civil-value change.
 
+## Draft changes
+
+```java
+public void setOnDraftChangedListener(Runnable listener);
+```
+
+Observe effective user changes to date Y/M/D or literal time, including invalid and incomplete time. The callback runs synchronously after the valid-value listener, when that listener completes normally. Equal date/literal changes do not notify. `null` removes the listener.
+
+`setValue`, `setLocale`, interaction restore, restyle, caret/focus and candidate changes stay silent. Same-field normalization inside the valid-value callback produces one notification for its final visible state; restoring the original state produces none. Callback exceptions propagate.
+
+Use `saveInteractionState` to read an invalid draft; `getValue` still requires valid time. A parent operation can make further silent corrections after field callbacks return, such as end-candidate next-day wrapping. Record compound editor changes after that parent operation completes.
+
 Source: `sdk/src/main/java/me/ancal/wmdroid/sdk/WmDateTimeField.java`

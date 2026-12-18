@@ -23,6 +23,7 @@ public final class WmMonthCalendarHeader extends View implements WmControls.Rest
     private Typeface bold;private Locale locale;private int year=2026,month=1,selection=0xff149ca7,down=-1,cellHeight;
     private String first="",second="";private float firstX,secondX,baseline;private boolean dirty=true,tracking,cjk;
     private WmCalendarHeader.OnCommandListener listener;
+    private int touchX,monthMenuX=-1;
     private int minimumYear=1900,minimumMonth=1,maximumYear=2999,maximumMonth=12;
     public WmMonthCalendarHeader(Context context,Typeface bold,Locale locale){super(context);this.bold=bold;setLocale(locale);setClickable(true);setSoundEffectsEnabled(false);}
     /** Completed taps report navigation/picker IDs synchronously; null clears.
@@ -38,6 +39,7 @@ public final class WmMonthCalendarHeader extends View implements WmControls.Rest
     public void setLocale(Locale locale){if(locale==null)throw new IllegalArgumentException("locale required");cancelGesture();this.locale=locale;dirty=true;requestLayout();invalidate();}
     public void setColors(int selection){this.selection=selection;invalidate();}
     public Rect commandBounds(int id){geometry();return new Rect(bounds(id));}
+    int monthMenuX(){return monthMenuX<0?commandBounds(WmCalendarHeader.MONTH_PICKER).centerX():monthMenuX;}
     /** Temporary EDIT+UpDown placement: native192-DPI offsets and bold0000 width.
      * UpDown32px is the observed emulator extent; system metrics remain adapted. */
     Rect yearEditorBounds(){
@@ -59,7 +61,7 @@ public final class WmMonthCalendarHeader extends View implements WmControls.Rest
     @Override protected void onDraw(Canvas canvas){geometry();paint.setColor(selection);canvas.drawRect(0,0,getWidth(),getHeight(),paint);int saved=canvas.save();canvas.clipRect(previous.right+2,0,next.left-2,getHeight());paint.setColor(Color.WHITE);WmFonts.draw(canvas,first,firstX,baseline,paint);WmFonts.draw(canvas,second,secondX,baseline,paint);canvas.restoreToCount(saved);button(canvas,previous,-1,year==minimumYear&&month==minimumMonth);button(canvas,next,1,year==maximumYear&&month==maximumMonth);}
     private void button(Canvas canvas,Rect rect,int direction,boolean disabled){paint.setColor(Color.BLACK);canvas.drawRect(rect,paint);paint.setColor(Color.WHITE);canvas.drawRect(rect.left+2,rect.top+2,rect.right-2,rect.bottom-2,paint);paint.setColor(disabled?Color.GRAY:Color.BLACK);int x=rect.centerX(),y=rect.centerY();arrow.reset();arrow.moveTo(x+direction*6,y);arrow.lineTo(x-direction*4,y-9);arrow.lineTo(x-direction*4,y+9);arrow.close();canvas.drawPath(arrow,paint);}
     private int hit(float x,float y){geometry();if(x<0||x>=getWidth()||y<0||y>=getHeight())return -1;if(previous.contains((int)x,(int)y))return year==minimumYear&&month==minimumMonth?-1:WmCalendarHeader.PREVIOUS;if(next.contains((int)x,(int)y))return year==maximumYear&&month==maximumMonth?-1:WmCalendarHeader.NEXT;if(monthBounds.contains((int)x,(int)y))return WmCalendarHeader.MONTH_PICKER;if(yearBounds.contains((int)x,(int)y))return WmCalendarHeader.YEAR_PICKER;return -1;}
-    @Override public boolean onTouchEvent(MotionEvent e){int action=e.getActionMasked();if(action==MotionEvent.ACTION_DOWN){down=hit(e.getX(),e.getY());tracking=down>=0;if(tracking&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);return tracking;}if(!tracking)return false;if(action==MotionEvent.ACTION_CANCEL||e.getPointerCount()>1||action==MotionEvent.ACTION_POINTER_DOWN){cancelGesture();return true;}if(action==MotionEvent.ACTION_MOVE&&hit(e.getX(),e.getY())!=down)down=-1;if(action==MotionEvent.ACTION_UP){int command=down;cancelGesture();if(command>=0&&hit(e.getX(),e.getY())==command){performClick();if(listener!=null)listener.command(command);}}return true;}
+    @Override public boolean onTouchEvent(MotionEvent e){int action=e.getActionMasked();if(action==MotionEvent.ACTION_DOWN){touchX=(int)e.getX();down=hit(e.getX(),e.getY());tracking=down>=0;if(tracking&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);return tracking;}if(!tracking)return false;if(action==MotionEvent.ACTION_CANCEL||e.getPointerCount()>1||action==MotionEvent.ACTION_POINTER_DOWN){cancelGesture();return true;}if(action==MotionEvent.ACTION_MOVE&&hit(e.getX(),e.getY())!=down)down=-1;if(action==MotionEvent.ACTION_UP){int command=down;cancelGesture();if(command>=0&&hit(e.getX(),e.getY())==command){if(command==WmCalendarHeader.MONTH_PICKER)monthMenuX=touchX;performClick();if(listener!=null)listener.command(command);}}return true;}
     @Override public boolean performClick(){super.performClick();return true;}
     private void cancelGesture(){tracking=false;down=-1;}
     @Override public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColor){cancelGesture();this.bold=bold;this.selection=selection;dirty=true;requestLayout();invalidate();}

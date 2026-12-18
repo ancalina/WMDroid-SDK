@@ -385,6 +385,9 @@ export default defineConfig({
             "slug": "api/wmtaskeditor"
           },
           {
+            "slug": "api/wmtasksview"
+          },
+          {
             "slug": "api/wmappointmenteditor"
           },
           {
@@ -446,6 +449,9 @@ export default defineConfig({
           },
           {
             "slug": "api/wmcontactsubcardview"
+          },
+          {
+            "slug": "api/wmaccountsview"
           }
         ]
       },

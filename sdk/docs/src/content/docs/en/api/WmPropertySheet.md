@@ -43,7 +43,7 @@ public int addPage(int pageId,CharSequence title,View page);
 public WmPropertySheet(Context context,Typeface font,int tabColor);
 ```
 
-Construct and modify on the UI thread; callbacks run synchronously there. The body fills remaining height above the `40`-logical-pixel tab strip. The owner supplies page scrolling, commands, and data persistence.
+Construct and modify on the UI thread; callbacks run synchronously there. The body fills the remaining height above the font-sized tab strip. Use getClientView().getHeight() for popup bounds after layout. The owner supplies page scrolling, commands, and data persistence.
 
 Title and View must be non-null; the View must be unattached. Invalid input throws `IllegalArgumentException`. Pages fill the body. The first page becomes selected without page notifications or the selected callback. Other pages become GONE but remain attached.
 

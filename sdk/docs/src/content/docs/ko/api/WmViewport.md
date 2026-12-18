@@ -52,7 +52,23 @@ public final void applyDisplay(Activity owner,int scale,String mode);
 public static String screenMode(String value);
 ```
 
-owner window에 배율, 화면 정책을 적용합니다. mode는 full(전체), black(상단 검은 안전 영역), status(Android 상태바)입니다. 다른 문자열은 full입니다. keyboard 정책은 observeImeInsets 이후 적용합니다.
+owner window에 배율과 화면 정책을 적용합니다. 다른 mode 문자열은 full입니다.
+
+| mode | Android 상태 표시줄 | 상단 검은 띠 |
+| --- | --- | --- |
+| full | 숨김 | 디스플레이 컷아웃 높이 |
+| black | 숨김 | 상태 표시줄과 컷아웃 높이 중 큰 값 |
+| status | 표시 | 상태 표시줄과 컷아웃 높이 중 큰 값 |
+
+어떤 mode도 몰입 모드를 쓰지 않습니다. 내비게이션 바는 기본 제스처와 함께 계속 보이며, 투명 배경에 밝은 버튼으로 표시됩니다. full과 black에서 위쪽 `WmMetrics.BAR` 논리 픽셀 안에서 시작한 아래 방향 쓸기는 알림창을 엽니다. `android.permission.EXPAND_STATUS_BAR`가 필요하며 SDK 매니페스트가 선언합니다. 알림창 호출이 실패하면 API 30 이상에서는 대신 상태 표시줄을 표시합니다. 창 포커스가 돌아오면 다시 숨깁니다. keyboard 정책은 observeImeInsets 이후 적용합니다.
+
+## setNavigationRow
+
+```text
+public final void setNavigationRow(Bitmap row);
+```
+
+논리 행 하나를 아래쪽 시스템 inset(내비게이션 바) 위로 늘려 그립니다. `null`이면 검게 둡니다. [WmCommandBar](/ko/api/wmcommandbar/)는 바가 viewport 내용 맨 아래에서 끝날 때 이 값을 설정합니다. 마지막으로 배치된 바의 행은 그 바가 분리된 뒤에도 남습니다.
 
 ## observeImeInsets
 

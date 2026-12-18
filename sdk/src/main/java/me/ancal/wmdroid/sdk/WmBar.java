@@ -156,6 +156,11 @@ public class WmBar extends Drawable {
         }
         return startPixels;
     }
+    /** Last row of the softkey bar. Rows24-51 are one flat band, so repeating it continues the bar downward. */
+    public Bitmap extensionRow(int width){
+        if(!softkey)throw new IllegalStateException("Extension requires a softkey bar");
+        Bitmap bar=barBitmap(width,false);return Bitmap.createBitmap(bar,0,bar.getHeight()-1,bar.getWidth(),1);
+    }
     private Bitmap barBitmap(int width,boolean active){
         if(width==480||width<360)return active?pressedPixels:pixels;
         if(wideWidth!=width){

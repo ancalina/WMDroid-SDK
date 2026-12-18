@@ -168,7 +168,7 @@ public class WmSettingsView extends LinearLayout implements WmControls.RestyleLi
                 WmIconCaption caption=new WmIconCaption(getContext(),font,selection);WmControls.bindText(caption,language,item.authoredCaption);caption.setDuplicateParentStateEnabled(true);
                 int height=Math.max(136,CAPTION_TOP+2*caption.getLineHeight());
                 LayoutParams captionLayout=new LayoutParams(LayoutParams.MATCH_PARENT,height-CAPTION_TOP);captionLayout.leftMargin=WmMetrics.EDGE;captionLayout.rightMargin=WmMetrics.EDGE;captionLayout.topMargin=CAPTION_TOP-ICON_TOP-64;cell.addView(caption,captionLayout);
-                cell.setLayoutParams(new LayoutParams(150,height));
+                cell.setLayoutParams(new LayoutParams(WmMetrics.ICON_CELL,height));
                 cell.setOnFocusChangeListener((v,focused)->v.setActivated(focused&&!v.isInTouchMode()));
                 cell.setSoundEffectsEnabled(false);cell.setOnClickListener(v->open.open(item.key));
             }
@@ -195,12 +195,12 @@ public class WmSettingsView extends LinearLayout implements WmControls.RestyleLi
             if(blanks.length!=remaining){blanks=new View[remaining];for(int i=0;i<remaining;i++)blanks[i]=new View(getContext());}
             for(int i=0;i<count*columns;i++){
                 View cell=i<ordered.size()?ordered.get(i):blanks[i-ordered.size()];
-                ((LinearLayout)getChildAt(i/columns)).addView(cell,new LayoutParams(150,height));
+                ((LinearLayout)getChildAt(i/columns)).addView(cell,new LayoutParams(0,height,1));
             }
         }
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int width=MeasureSpec.getSize(widthSpec);
-            if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED){int next=Math.max(1,width/150);if(columns!=next){columns=next;reflow();}}
+            if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED){int next=Math.max(1,width/WmMetrics.ICON_CELL);if(columns!=next){columns=next;reflow();}}
             super.onMeasure(widthSpec,heightSpec);
         }
     }

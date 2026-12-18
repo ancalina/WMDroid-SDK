@@ -24,7 +24,7 @@ Listeners are registered after the initial selection is set, so construction doe
 
 `font` applies to the shared checkbox, radio, and text styles. `language` supplies the [WmControls.bindText](/en/api/wmcontrols/#bindtext) language binding. Apply later language changes with `WmControls.localizeTree`.
 
-The label, checkbox, and level choices each occupy `44` SDK logical pixels in height. Outer padding is `8` on the left, top, and right, and `0` on the bottom. The level row has left padding `36` and two radios of width `140` each.
+Rows follow shellres dialog 14399: label, Events, Programs, Notifications (indented `22`), Screen taps with its level row, Hardware buttons with its level row. Only Screen taps and its levels are live. Events, Programs and Notifications are shown checked and disabled because Android volume streams govern them; Hardware buttons and its levels are disabled (Android has no button sounds). Every row occupies `44` SDK logical pixels in height. Outer padding is `8` on the left, top, and right, and `0` on the bottom. The level row has left padding `36` and two radios of width `140` each.
 
 ## Listener.changed
 

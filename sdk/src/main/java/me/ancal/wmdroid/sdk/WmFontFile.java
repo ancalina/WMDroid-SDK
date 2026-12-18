@@ -52,14 +52,36 @@ public final class WmFontFile {
         try(RandomAccessFile left=new RandomAccessFile(a,"r");RandomAccessFile right=new RandomAccessFile(b,"r")){byte[] l=new byte[8192],r=new byte[8192];int n;while((n=left.read(l))!=-1){right.readFully(r,0,n);for(int i=0;i<n;i++)if(l[i]!=r[i])return false;}return true;}
     }
     static void validate(File file)throws IOException {
+        try(RandomAccessFile in=new RandomAccessFile(file,"r")){validate(in,in.length());}
+    }
+    static int[] layoutMetrics(File file)throws IOException {
         try(RandomAccessFile in=new RandomAccessFile(file,"r")){
-            long size=in.length();if(size<12||size>MAX_BYTES)throw new IOException("Truncated font");
+            validate(in,in.length());in.seek(4);int count=in.readUnsignedShort();long head=-1,os2=-1,hhea=-1,vdmx=-1,vdmxSize=0;
+            for(int i=0;i<count;i++){
+                in.seek(12L+16L*i);int tag=in.readInt();in.readInt();long offset=in.readInt()&0xffffffffL,size=in.readInt()&0xffffffffL;
+                if(tag==0x68656164&&size>=20)head=offset;
+                if(tag==0x4f532f32&&size>=78)os2=offset;
+                if(tag==0x68686561&&size>=12)hhea=offset;
+                if(tag==0x56444d58){vdmx=offset;vdmxSize=size;}
+            }
+            if(head<0||os2<0||hhea<0)return null;
+            // shortcut: use Android metrics for VDMX charset1 overrides until that raster path is ported.
+            if(vdmx>=0){
+                if(vdmxSize<6)return null;in.seek(vdmx+4);int ratios=in.readUnsignedShort();if(6L+6L*ratios>vdmxSize)return null;
+                for(int i=0;i<ratios;i++){in.seek(vdmx+6L+4L*i);if(in.readUnsignedByte()==1)return null;}
+            }
+            in.seek(head+18);int units=in.readUnsignedShort();in.seek(os2+74);int ascent=in.readShort(),descent=in.readShort();
+            in.seek(os2+2);int average=in.readShort();if(average==0){in.seek(hhea+10);average=in.readShort()/2;}
+            return units>=16&&units<=16384&&ascent>0&&descent>=0&&average>0?new int[]{units,ascent+descent,average}:null;
+        }
+    }
+    static void validate(java.io.DataInput in,long size)throws IOException {
+            if(size<12||size>MAX_BYTES)throw new IOException("Truncated font");
             int kind=in.readInt();boolean cff=kind==0x4f54544f;if(kind!=0x00010000&&!cff)throw new IOException("Only TTF and OTF are supported");
             int count=in.readUnsignedShort();long directory=12L+16L*count;if(count<1||count>256||directory>size)throw new IOException("Invalid font directory");
-            in.seek(12);Set<Integer> tags=new HashSet<>();
+            in.readFully(new byte[6]);Set<Integer> tags=new HashSet<>();
             for(int i=0;i<count;i++){int tag=in.readInt();in.readInt();long offset=in.readInt()&0xffffffffL,length=in.readInt()&0xffffffffL;if(!tags.add(tag)||length==0||offset<directory||offset>size||length>size-offset)throw new IOException("Invalid font table");}
             if(!tags.contains(0x636d6170)||!tags.contains(0x68656164)||!tags.contains(0x6d617870))throw new IOException("Required font tables missing");
             if(cff?!(tags.contains(0x43464620)||tags.contains(0x43464632)):!(tags.contains(0x676c7966)&&tags.contains(0x6c6f6361)))throw new IOException("Font outlines missing");
-        }
     }
 }

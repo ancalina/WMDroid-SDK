@@ -43,7 +43,7 @@ public final class WmWizard extends WmDialog implements WmControls.BackHandler,W
         back.setOnClickListener(v->navigate(selected-1));next.setOnClickListener(v->navigate(selected+1));
         finish.setOnClickListener(v->{if(finishAction!=null)finishAction.run();});setCancelButton(cancel);refresh();
     }
-    private TextView button(Typeface font,int accent){TextView v=WmControls.text(getContext(),font,"");v.setGravity(Gravity.CENTER);WmControls.button(v,accent);v.setFocusableInTouchMode(true);return v;}
+    private TextView button(Typeface font,int accent){TextView v=WmControls.text(getContext(),font,"");v.setGravity(Gravity.CENTER);WmControls.button(v,accent);v.setFocusable(true);return v;}
     public int addPage(View page){
         if(page==null||page.getParent()!=null)throw new IllegalArgumentException("Unattached wizard page required");
         pages.add(page);body.addView(page,new FrameLayout.LayoutParams(-1,-1));if(selected<0)selected=0;refresh();return pages.size()-1;

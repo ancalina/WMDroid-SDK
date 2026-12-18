@@ -28,10 +28,10 @@ Translates the Canvas to the current bounds' left/top before drawing. Coordinate
 
 | State | Background | Black borders |
 | --- | --- | --- |
-| Selected | Full height from y=`0` | Left/right width `2`, starting at y=`0` |
-| Unselected | Full height from y=`1` | Top y=`1`, height `2`; left/right width `2`, starting at y=`3` |
+| Selected | Full height from y=`0` | Right width `2`, starting at y=`0` |
+| Unselected | Full height from y=`1` | Top y=`1`, height `2`; right width `2`, starting at y=`3` |
 
-The selected tab omits its top border to join the white page. Neither state draws a bottom border. The first `1`-pixel row of an unselected tab remains untouched. A normal return restores Canvas state. The caller sets bounds.
+The selected tab omits its top border to join the white page. Neither state draws a left or bottom border; adjacent tabs share the left neighbour's right separator, as in the WM6 commctrl bottom tabs. The first `1`-pixel row of an unselected tab remains untouched. A normal return restores Canvas state. The caller sets bounds.
 
 ## setAlpha, setColorFilter
 

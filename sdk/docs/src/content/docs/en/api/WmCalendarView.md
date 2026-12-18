@@ -380,6 +380,10 @@ Handles the following keys without Alt/Ctrl. DAY Left/Right and time-row keys co
 
 Time-row movement clamps to 0..1440/interval-1, uses the current time/appointment column (otherwise column 0), scrolls the cursor into view, and synchronously notifies the time listener. Shift retains the anchor and selects an inclusive row range, returned as an exclusive end minute; without Shift it selects one row. If no anchor exists, Shift starts the range at the destination row.
 
+#### DAY Left/Right
+
+Selects the first timed placement intersecting the selected appointment's text/busy bounds extended by 10 logical pixels on the requested side. Calls `onSelected` once before scrolling. If the selected appointment and DAY mode remain unchanged, reveals the end-exclusive row when its start is at or below the first visible row; otherwise reveals its starting row. A zero-duration appointment occupies one row. If no placement matches, calls the owner navigation listener.
+
 #### DAY Up/Down
 
 DAY Up/Down traverses sorted timed placements and uncovered time rows. Overlapping appointments use source civil start ascending, then busyStatus descending; equal keys retain input order. Selects an appointment with `onSelected`, or one empty row with the time callback. At a DAY list boundary, selection stays; a partly visible appointment can scroll another row into view.

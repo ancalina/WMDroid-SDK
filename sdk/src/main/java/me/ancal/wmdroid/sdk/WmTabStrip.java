@@ -1,5 +1,6 @@
 package me.ancal.wmdroid.sdk;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -16,7 +17,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Shared property-sheet tabs in logical VGA; native font/DLU metrics remain provisional. */
+/** Bottom property-sheet tabs in logical VGA, sized from the active font. */
 public final class WmTabStrip extends LinearLayout implements WmControls.RestyleListener {
     private int color,firstVisibleIndex,upperBound,viewportWidth,overflowSize,widthSignature;
     private boolean revealPending=true;
@@ -24,7 +25,7 @@ public final class WmTabStrip extends LinearLayout implements WmControls.Restyle
     private final Arrow left,right;
     public WmTabStrip(Context context,int color){
         super(context);this.color=color;setGravity(Gravity.BOTTOM);setPadding(0,0,0,0);setBackgroundColor(color);
-        setLayoutParams(new LinearLayout.LayoutParams(-1,WmMetrics.TAB));
+        setLayoutParams(new LinearLayout.LayoutParams(-1,LayoutParams.WRAP_CONTENT));
         overflow=new FrameLayout(context);overflow.setClickable(true);
         left=new Arrow(context,-1);right=new Arrow(context,1);
         overflow.addView(left);overflow.addView(right);overflow.setVisibility(GONE);
@@ -33,7 +34,7 @@ public final class WmTabStrip extends LinearLayout implements WmControls.Restyle
     public TextView addTab(String title,Typeface font,Runnable action){
         TextView tab=WmControls.text(getContext(),font,title);tab.setGravity(Gravity.CENTER);WmControls.tab(tab,false,color);
         tab.setFocusable(true);tab.setFocusableInTouchMode(false);tab.setOnKeyListener(this::onTabKey);
-        tab.setOnClickListener(v->{if(isEnabled()&&v.isEnabled())action.run();});addView(tab,tabCount(),new LayoutParams(WmControls.tabWidth(tab),WmMetrics.TAB));
+        tab.setOnClickListener(v->{if(isEnabled()&&v.isEnabled())action.run();});addView(tab,tabCount(),new LayoutParams(WmControls.tabWidth(tab),WmControls.tabHeight(tab)));
         tab.addTextChangedListener(new TextWatcher(){
             private String caption=tab.getText().toString();
             public void beforeTextChanged(CharSequence text,int start,int count,int after){}
@@ -46,6 +47,7 @@ public final class WmTabStrip extends LinearLayout implements WmControls.Restyle
         });revealPending=true;return tab;
     }
     private int tabCount(){return indexOfChild(overflow);}
+    @Override protected void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);for(int i=0;i<tabCount();i++)WmTabCaption.apply((TextView)getChildAt(i),config);requestLayout();}
     // Native32A5070/32A4F3C: ordinary horizontal tabs select through the owner,
     // unlike button-style tabs whose keyboard caret is separate from selection.
     private boolean onTabKey(View source,int key,KeyEvent event){
@@ -68,21 +70,20 @@ public final class WmTabStrip extends LinearLayout implements WmControls.Restyle
     private int tabWidth(int index){return getChildAt(index).getMeasuredWidth();}
     private int prefix(int index){int width=0;for(int i=0;i<index;i++)width+=tabWidth(i);return width;}
     @Override protected void onMeasure(int widthSpec,int heightSpec){
-        int total=0,signature=1,count=tabCount();
+        int total=0,signature=1,count=tabCount(),desiredHeight=count==0?WmMetrics.TAB:0;
         for(int i=0;i<count;i++){
-            View tab=getChildAt(i);ViewGroup.LayoutParams size=tab.getLayoutParams();
-            int width=Math.max(0,size.width);tab.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(WmMetrics.TAB,MeasureSpec.EXACTLY));
-            total+=tab.getMeasuredWidth();signature=31*signature+tab.getMeasuredWidth();
-            TextView caption=(TextView)tab;signature=31*signature+System.identityHashCode(caption.getTypeface());
+            TextView caption=(TextView)getChildAt(i);ViewGroup.LayoutParams size=caption.getLayoutParams();
+            size.width=WmControls.tabWidth(caption);size.height=WmControls.tabHeight(caption);
+            total+=size.width;desiredHeight=Math.max(desiredHeight,size.height);signature=31*signature+size.width;
+            signature=31*signature+System.identityHashCode(caption.getTypeface());
             signature=31*signature+Float.floatToIntBits(caption.getTextSize());
             signature=31*signature+Float.floatToIntBits(caption.getTextScaleX());
             signature=31*signature+Float.floatToIntBits(caption.getPaint().ascent());
             signature=31*signature+Float.floatToIntBits(caption.getPaint().descent());
         }
-        int width=resolveSize(total,widthSpec),height=resolveSize(WmMetrics.TAB,heightSpec);
-        // ponytail: Android ascent/descent stands in for native tmHeight; clamp to
-        // the available SDK strip. Replace when the original runtime metric is proved.
-        int fontHeight=count==0?WmMetrics.FONT:Math.round(((TextView)getChildAt(0)).getPaint().descent()-((TextView)getChildAt(0)).getPaint().ascent());
+        int width=resolveSize(total,widthSpec),height=resolveSize(desiredHeight,heightSpec);
+        for(int i=0;i<count;i++){View tab=getChildAt(i);tab.measure(MeasureSpec.makeMeasureSpec(tab.getLayoutParams().width,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(height,MeasureSpec.EXACTLY));}
+        int fontHeight=count==0?WmMetrics.FONT:WmFonts.cellHeight(((TextView)getChildAt(0)).getPaint());
         int side=Math.max(0,Math.min(fontHeight+2*WmMetrics.EDGE,Math.min(height,width/2)));
         boolean needed=total>width&&count>0;
         int available=needed?Math.max(0,width-2*side):width;
@@ -116,9 +117,12 @@ public final class WmTabStrip extends LinearLayout implements WmControls.Restyle
         left.layout(0,0,overflowSize+1,overflowSize);
         right.layout(overflowSize-1,0,2*overflowSize,overflowSize);
     }
+    private final android.graphics.Paint stripLine=new android.graphics.Paint();
     @Override protected void dispatchDraw(Canvas canvas){
         int save=canvas.save();canvas.clipRect(0,0,viewportWidth,getHeight());
         for(int i=0;i<tabCount();i++)drawChild(canvas,getChildAt(i),getDrawingTime());
+        // The page's top border continues across the strip past the last tab.
+        if(tabCount()>0){View last=getChildAt(tabCount()-1);if(last.getRight()<viewportWidth){stripLine.setColor(android.graphics.Color.BLACK);int top=last.getTop();canvas.drawRect(last.getRight(),top+1,viewportWidth,top+3,stripLine);}}
         canvas.restoreToCount(save);if(overflow.getVisibility()==VISIBLE)drawChild(canvas,overflow,getDrawingTime());
     }
     @Override public boolean dispatchTouchEvent(MotionEvent event){

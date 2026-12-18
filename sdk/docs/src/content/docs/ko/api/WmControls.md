@@ -70,6 +70,8 @@ public static void localizeTree(View root,String language);
 
 null root는 무동작. root의 등록된 text/hint/description을 먼저 갱신하고 자식을 index 순서로 처리한 뒤 해당 View의 `LanguageListener`를 호출한다. 숨김/비활성 View도 처리한다. 같은 문구이면 setter를 생략한다. 등록된 tab의 명시적 width가 0 이상이면 번역한 문구로 너비를 다시 계산한다.
 
+각 ViewGroup은 자식 순회를 시작하기 전에 목록을 저장한다. 순서가 바뀌어도 저장한 순서로 한 번씩 처리한다. 제거된 자식은 건너뛰며 새로 추가된 자식은 다음 호출에서 처리한다.
+
 등록되지 않은 문구와 EditText 입력은 유지한다. callback/format 예외는 전파되며 이미 갱신한 View를 되돌리지 않는다. callback에 전달하는 language는 호출 인수 그대로이다.
 
 ## 컨트롤 생성, 스타일
@@ -134,7 +136,19 @@ public static void radio(android.widget.RadioButton view,Typeface font);
 public static int tabWidth(TextView view);
 ```
 
-현재 Paint와 문구를 [WmFonts.measure](/ko/api/wmfonts/)로 측정한 `ceil(width)+32` 논리 픽셀을 반환한다. font나 문구 변경 후 다시 계산하며 LayoutParams를 직접 바꾸지는 않는다.
+`max(ceil(captionWidth)+20, 2*(10+2*averageCharWidth))` 논리 픽셀을 반환한다. 원본의 폭 계산용 문구를 [WmFonts.measure](/ko/api/wmfonts/)로 측정한다. LayoutParams는 변경하지 않는다.
+
+WmFonts로 읽은 파일 글꼴은 지원되는 SFNT 치수를 사용한다. 시스템 글꼴, 호출자가 만든 Typeface, VDMX 보정 글꼴은 Android 치수를 사용하므로 GDI 픽셀 일치를 보장하지 않는다.
+
+NUL에서 문구를 끝낸다. `128` UTF-16 단위 미만이면 TAB에서 폭 계산을 끝내고, 연속된 `&` 중 마지막 하나를 제거한다. `128` 단위 이상은 처리 전 문구를 측정한다. 표시용 단축키 처리와 다른 규칙이다.
+
+### tabHeight
+
+```java
+public static int tabHeight(TextView view);
+```
+
+현재 글꼴 셀 높이에 하단 설정창 탭의 여백과 테두리 `14` 논리 픽셀을 더한다. 원본 Tahoma의 글자 크기 `24`에서는 높이 `43`, 최소 너비 `64`다. 글꼴에 따라 높이가 바뀌도록 부모 WmTabStrip에는 WRAP_CONTENT를 사용한다.
 
 ### tab
 
@@ -142,7 +156,11 @@ public static int tabWidth(TextView view);
 public static void tab(TextView view,boolean selected,int tabColor);
 ```
 
-tab 역할을 등록하고 [WmTabDrawable](/ko/api/wmtabdrawable/) 배경, selected 상태, 터치음 꺼짐을 적용한다. selected 값이 달라지고 부모가 WmTabStrip이면 strip에 변경을 통지한다. 너비, click listener를 설정하거나 형제 선택을 해제하지 않는다.
+tab 역할을 등록하고 [WmTabDrawable](/ko/api/wmtabdrawable/) 배경, selected 상태, 좌우 여백 `10`, 터치음 꺼짐을 적용한다. LayoutParams의 너비와 높이가 음수가 아니면 다시 계산한다. selected 값이 달라지고 부모가 WmTabStrip이면 변경을 통지한다. click listener와 형제 선택은 유지한다.
+
+`getText()` 원문은 유지한다. 폭 0의 span으로 단독 `&`를 숨기고 `&&`는 `&` 하나로 표시한다. 활성 QWERTY 하드웨어 키보드가 없으면 닫힌 `(&...)` 부분를 숨긴다. 키보드가 있으면 마지막 단독 표시자 다음 글자에 밑줄을 긋는다. NUL 이후는 숨긴다. 밑줄은 Android로 그리며 원본 GDI 픽셀과의 일치는 미검증이다.
+
+Editable 내부 변경도 감시한다. 호출자의 span과 TransformationMethod는 유지한다. `entry`, `button` 역할로 바꾸면 SDK 문구 span과 감시자만 제거한다. WmTabStrip은 Configuration 변경 시 이 규칙을 갱신한다. 다른 탭 호스트는 `tab`이나 `restyleTree`를 다시 적용해야 한다.
 
 ### background
 
@@ -211,6 +229,8 @@ public static void restyleTree(View root,Typeface regular,Typeface bold,int sele
 ```
 
 null root는 무동작. 현재 View에 smoothing과 등록 스타일을 반영하고 자식을 index 순서로 처리한 뒤 해당 View의 `RestyleListener`를 호출한다. 숨김/비활성 View도 처리한다. 한 font overload는 regular/bold에 같은 값을 사용한다.
+
+각 ViewGroup은 [localizeTree](#localizetree)와 같은 자식 목록 규칙을 사용한다. 콜백이 형제 항목을 제거하거나 순서를 바꿔도 남은 항목을 건너뛰지 않는다.
 
 잠기지 않은 등록 text의 bold/button 역할은 bold가 null이 아니면 bold, 그 외는 regular를 사용한다. 합성 bold는 만들지 않는다. tab의 명시적 width가 0 이상이면 현재 문구로 다시 계산한다. check/radio의 문구 간격과 highlight도 다시 계산한다. 여러 배경 역할이 겹치면 entryBackground→faceBackground→tab/button/entry 순으로 적용한다. text 역할의 분기 우선순위는 tab→button→entry→check이다.
 

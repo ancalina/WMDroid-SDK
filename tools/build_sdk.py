@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SDK = ROOT / 'sdk'
 LICENSE_FILES = ('LICENSE', 'NOTICE', 'LICENSES.md', 'sdk/LICENSE', 'sdk/NOTICE',
                  'sdk/sample/LICENSE', 'sdk/widgets/LICENSE', 'sdk/today-probe/LICENSE', 'tools/LICENSE')
-SDK_CHECK_FILES = ('tools/run_recurrence_rule_checks.py',
+SDK_CHECK_FILES = ('tools/check_start_background.py',
+                   'sdk/tests/WmFontFileChecks.java',
+                   'sdk/tests/WmMenuItemChecks.java',
+                   'tools/run_recurrence_rule_checks.py',
                    'sdk/tests/WmRecurrenceRuleChecks.java',
                    'sdk/tests/WmCalendarDurationChecks.java',
                    'tools/run_reminder_checks.py', 'sdk/tests/WmReminderChecks.java',
@@ -37,6 +40,7 @@ MANIFEST = b'''<manifest xmlns:android="http://schemas.android.com/apk/res/andro
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
  <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
  <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+ <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
  <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent><package android:name="me.ancal.wmdroid" /><provider android:authorities="me.ancal.wmdroid.shell" /></queries>
  <application />
 </manifest>
@@ -182,7 +186,9 @@ def main():
                               ('](NOTICE)', '](sdk/NOTICE)')):
             text = text.replace(before, after)
         source_entries[name] = text.encode('utf-8')
-    source_entries['.github/workflows/docs.yml'] = (SDK / 'docs-pages.yml').read_bytes()
+    pages=SDK / 'docs-pages.yml'
+    if not pages.is_file():pages=ROOT / '.github/workflows/docs.yml'
+    source_entries['.github/workflows/docs.yml'] = pages.read_bytes()
     source_entries.update(documentation_sources())
     for name in SDK_CHECK_FILES:
         path = ROOT / name

@@ -36,6 +36,14 @@ public Drawable softButton(View cell);
 
 하단 명령바의 버튼 View를 전달하세요. 제목바에서 호출하면 `IllegalStateException`입니다. 반환 Drawable은 enabled 상태에서 pressed 또는 selected일 때만 강조 배경을 그립니다. `cell`의 parent 폭과 위치로 원래 명령바의 해당 부분을 선택합니다. 같은 명령바의 cell 배경으로 사용하세요. cell, bar 참조는 Drawable 수명 동안 유지한다. 비활성 배경은 아무것도 그리지 않으므로 아래에 bar 배경을 유지한다. 강조는 cell 위치로 선택한 왼쪽 또는 오른쪽 끝의180논리 픽셀 key 영역으로 제한한다.
 
+## extensionRow
+
+```java
+public Bitmap extensionRow(int width);
+```
+
+`width` 논리 픽셀 폭 소프트키 바의 마지막 행을 반환합니다. 24~51행은 하나의 평평한 띠이므로 이 행을 반복하면 바가 아래로 이어집니다. 제목 모드 WmBar는 `IllegalStateException`을 던집니다.
+
 ## titleButton
 
 ```java

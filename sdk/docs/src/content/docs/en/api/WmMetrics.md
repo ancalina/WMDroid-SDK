@@ -26,9 +26,10 @@ public static final int EDGE = 4;
 public static final int INDICATOR = 30;
 public static final int TEXT_LEFT = 56;
 public static final int ICON = 32;
+public static final int ICON_CELL = 150;
 public static final int ICON_INSET = 4;
 public static final int TODAY_MIN = 40;
-public static final int TAB = 40;
+public static final int TAB = 43;
 public static final int TODAY_FONT = 23;
 public static final int TODAY_LINE = 28;
 ```
@@ -47,6 +48,9 @@ All values are SDK logical pixels before scaling. Apply text sizes with Android 
 | `ICON`, `ICON_INSET` | Today icon size and its left/top inset. |
 | `TODAY_MIN` | Minimum Today item height. |
 | `TODAY_FONT`, `TODAY_LINE` | Default Today text size and line height. |
+| `ICON_CELL` | Minimum icon-grid cell width. Columns share leftover width. |
+
+`TAB` is the default Tahoma24 height. Use `WmControls.tabHeight(view)` for an active font and WRAP_CONTENT for WmTabStrip.
 
 ## comboHeight
 

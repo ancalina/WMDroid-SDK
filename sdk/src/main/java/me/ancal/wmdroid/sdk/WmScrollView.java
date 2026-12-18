@@ -17,13 +17,15 @@ public class WmScrollView extends FrameLayout {
     private final Rect barBounds=new Rect();
     private final Runnable updateBarAfterLayout=this::updateBar;
     private boolean thumbGesture;
+    private boolean commandFrame;
     private Integer pendingPosition;
 
     public WmScrollView(Context context,View contents){this(context,contents,LayoutParams.WRAP_CONTENT,0xffc9e7e9);}
     public WmScrollView(Context context,View contents,int contentHeight){this(context,contents,contentHeight,0xffc9e7e9);}
     public WmScrollView(Context context,View contents,int contentHeight,int face){
         super(context);this.contents=contents;
-        scroll=new ScrollView(context);scroll.setFillViewport(false);
+        scroll=new WmLineScrollView(context){@Override protected int lineStep(){return WmScrollView.this.lineStep();}
+        };scroll.setFillViewport(false);
         scroll.setOverScrollMode(OVER_SCROLL_NEVER);scroll.setVerticalScrollBarEnabled(false);scroll.setHorizontalScrollBarEnabled(false);
         scroll.setPadding(0,0,0,0);
         // A bare Canvas View (calendar time grid) otherwise measures to zero
@@ -37,7 +39,7 @@ public class WmScrollView extends FrameLayout {
             public int offset(){return scroll.getScrollY();}
             // GWES A8764 advances one ordinary-list top index; A79D8
             // converts it using the current font-derived row height.
-            public int lineStep(){return contents instanceof WmRadioMenu&&((WmRadioMenu)contents).choiceKeyboardEnabled()&&((WmRadioMenu)contents).row(0)!=null?((WmRadioMenu)contents).row(0).getLayoutParams().height:WmControls.ROW_HEIGHT;}
+            public int lineStep(){return WmScrollView.this.lineStep();}
             public void scrollTo(int offset){scroll.scrollTo(0,offset);}
             public void scrollBy(int delta){scroll.scrollBy(0,delta);}
             public void stopFling(){WmScrollView.this.stopFling();}
@@ -56,17 +58,32 @@ public class WmScrollView extends FrameLayout {
         contents.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->scheduleBarUpdate());
     }
     @Override protected void onMeasure(int width,int height){
+        boolean framed=contents instanceof WmRadioMenu&&((WmRadioMenu)contents).normalCommandRows();
+        if(framed!=commandFrame){
+            commandFrame=framed;
+            if(framed){
+                // A popup's frame stays at the viewport edges while its rows scroll.
+                android.graphics.drawable.GradientDrawable frame=new android.graphics.drawable.GradientDrawable();
+                frame.setColor(android.graphics.Color.TRANSPARENT);frame.setStroke(2,android.graphics.Color.BLACK);
+                setForeground(frame);contents.setBackgroundColor(android.graphics.Color.WHITE);
+            }else setForeground(null);
+        }
+        // Probe full width first: an old gutter can keep a reflowing grid in
+        // fewer columns and make its own scrollbar appear necessary forever.
+        LayoutParams position=(LayoutParams)scroll.getLayoutParams();
+        if(position.rightMargin!=0){position.rightMargin=0;scroll.setLayoutParams(position);}
         super.onMeasure(width,height);
         // Decide the client width before its first layout/draw, rather than
         // revealing the bar in a posted task and shifting an already drawn page.
         boolean overflow=scroll.getMeasuredHeight()>0&&contents.getMeasuredHeight()>scroll.getMeasuredHeight();
         int visibility=overflow?VISIBLE:GONE,inset=overflow?26:0;
-        LayoutParams position=(LayoutParams)scroll.getLayoutParams();
         if(bar.getVisibility()!=visibility||position.rightMargin!=inset){
             if(!overflow)bar.stop();bar.setVisibility(visibility);position.rightMargin=inset;scroll.setLayoutParams(position);
             super.onMeasure(width,height);
         }
     }
+    // GWES A8764 advances one ordinary-list top index; A79D8 converts it using the current font-derived row height.
+    private int lineStep(){return contents instanceof WmRadioMenu&&((WmRadioMenu)contents).choiceKeyboardEnabled()&&((WmRadioMenu)contents).row(0)!=null?((WmRadioMenu)contents).row(0).getLayoutParams().height:WmControls.ROW_HEIGHT;}
     public void scrollToPosition(int y){
         stopFling();pendingPosition=Math.max(0,y);applyPosition();
         if(pendingPosition!=null)scheduleBarUpdate();

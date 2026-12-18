@@ -26,9 +26,10 @@ public static final int EDGE = 4;
 public static final int INDICATOR = 30;
 public static final int TEXT_LEFT = 56;
 public static final int ICON = 32;
+public static final int ICON_CELL = 150;
 public static final int ICON_INSET = 4;
 public static final int TODAY_MIN = 40;
-public static final int TAB = 40;
+public static final int TAB = 43;
 public static final int TODAY_FONT = 23;
 public static final int TODAY_LINE = 28;
 ```
@@ -47,6 +48,9 @@ public static final int TODAY_LINE = 28;
 | `ICON`, `ICON_INSET` | Today 아이콘 크기, 왼쪽, 위 여백. |
 | `TODAY_MIN` | Today 항목 최소 높이. |
 | `TODAY_FONT`, `TODAY_LINE` | Today 기본 텍스트 크기, 줄 높이. |
+| `ICON_CELL` | 아이콘 격자의 최소 칸 너비. 남은 폭은 각 열에 나눠 적용합니다. |
+
+`TAB`은 Tahoma24의 기본 높이다. 현재 글꼴에는 `WmControls.tabHeight(view)`, WmTabStrip 배치에는 WRAP_CONTENT를 사용한다.
 
 ## comboHeight
 

@@ -52,7 +52,23 @@ public final void applyDisplay(Activity owner,int scale,String mode);
 public static String screenMode(String value);
 ```
 
-Applies scale and display policy to the owner window. Modes are full (complete screen), black (black top safe area), and status (Android status bar). Other strings select full. Keyboard policy applies after observeImeInsets.
+Applies scale and display policy to the owner window. Other mode strings select full.
+
+| Mode | Android status bar | Black top band |
+| --- | --- | --- |
+| full | Hidden | Display cutout height |
+| black | Hidden | Larger of status bar and cutout height |
+| status | Shown | Larger of status bar and cutout height |
+
+No mode uses immersive mode. The navigation bar stays visible with its normal gestures and is transparent with light buttons. In full and black, a downward swipe that starts on the top `WmMetrics.BAR` logical pixels opens the notification shade. This needs `android.permission.EXPAND_STATUS_BAR`, which the SDK manifest declares. If the shade call fails, API 30 or later shows the status bar instead. Window focus hides it again. Keyboard policy applies after observeImeInsets.
+
+## setNavigationRow
+
+```text
+public final void setNavigationRow(Bitmap row);
+```
+
+Stretches one logical row over the bottom system inset (navigation bar). `null` leaves the inset black. [WmCommandBar](/en/api/wmcommandbar/) sets it when the bar ends at the viewport content bottom. The last bar to lay out keeps the row after it detaches.
 
 ## observeImeInsets
 

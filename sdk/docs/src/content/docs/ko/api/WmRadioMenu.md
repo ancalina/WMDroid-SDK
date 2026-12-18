@@ -43,7 +43,19 @@ public boolean onKeyUp(int key,KeyEvent event);
 public boolean dispatchKeyEvent(KeyEvent event);
 ```
 
-일반 선택 목록에만 사용합니다. 모든 항목은 enabled이며 separator, submenu가 없어야 합니다. icon row는 허용하지 않습니다. selected=-1 또는 유효 index, live, close 필수이며 오류는 `IllegalArgumentException`입니다. navigation은 즉시 live callback으로 commit하며 닫지 않습니다. Enter/Escape, toggle은 close를 실행합니다. Escape는 마지막 값을 되돌리지 않습니다. touch는 생성 callback을 사용합니다. popup과 callback 수명은 caller가 관리합니다.
+일반 선택 목록에만 사용합니다. 모든 항목은 enabled이며 separator, submenu가 없어야 합니다. icon row와 명령 표시 문자열 모드는 허용하지 않습니다. selected=-1 또는 유효 index, live, close 필수이며 오류는 `IllegalArgumentException`입니다. navigation은 즉시 live callback으로 commit하며 닫지 않습니다. Enter/Escape, toggle은 close를 실행합니다. Escape는 마지막 값을 되돌리지 않습니다. touch는 생성 callback을 사용합니다. popup과 callback 수명은 caller가 관리합니다.
+
+## useCommandCaptions
+
+```java
+public void useCommandCaptions();
+```
+
+main thread에서 명령 표시 문자열 처리와 일반 팝업 규격을 활성화합니다. 직접 배치하는 명령 메뉴와 체크된 연도, 월, 주 명령에 사용합니다. 반복 호출을 허용합니다. choice keyboard가 이미 설정되었으면 메뉴를 변경하기 전에 `IllegalStateException`을 던집니다.
+
+일반 텍스트 행 높이는 `floor(4*CY/3)+1` 논리 픽셀입니다. 현재 Android 주 글꼴의 `CY=max(1,ceil(descent-ascent))`를 사용하며 텍스트 시작은 행 위쪽+1입니다. icon row는 높이36을 유지합니다. 표시 문자열 처리, TAB 열, 폭 맞춤, 클리핑은 [WmCommandMenu](/ko/api/wmcommandmenu/)와 같습니다.
+
+활성화 후 `menuWidth()`, `menuHeight()`를 읽으세요. restyle 후 소유자의 viewport를 다시 계산해야 합니다. 이 메서드는 명령 키보드 처리나 팝업 관리를 추가하지 않습니다. 키보드, 하위 메뉴 처리는 WmCommandMenu를 사용하세요. touch callback은 항목 index를 유지합니다.
 
 ## choiceDropdownHeight
 
@@ -85,3 +97,5 @@ public void setEnabled(boolean enabled);
 ```
 
 현재 행 font, 색, 측정 너비를 갱신합니다. choice 목록은 font 높이 변경 후 fractional row scroll 위치를 보존합니다. detach는 owner 연결, touch, 문자 검색 상태를 정리합니다.
+
+직접 생성한 라디오, 선택 목록은 useCommandCaptions 호출 전까지 `&`를 포함한 문자열을 그대로 표시합니다. [WmCommandMenu](/ko/api/wmcommandmenu/)는 이 규격을 자동으로 활성화합니다. GDI metric 대신 Android 글꼴 metric을 사용하므로 원본 글꼴의 픽셀 일치는 미검증입니다.

@@ -42,6 +42,10 @@ public final class WmDateTimeField extends FrameLayout implements WmControls.Res
     private OnDateOpen dateOpen;
     private OnTimeOpen timeOpen;
     private OnValueChangedListener changed;
+    private Runnable draftChanged;
+    private Value draftDate;
+    private String draftTime;
+    private int deliveringValueChange;
 
     public WmDateTimeField(Context context,Typeface font,Locale locale,Value value,int accent){
         this(context,font,locale,value,accent,false);
@@ -56,14 +60,16 @@ public final class WmDateTimeField extends FrameLayout implements WmControls.Res
         date=new WmDateField(context,font,locale,value,accent,!recurrenceDateFormat&&!pimInline,recurrenceDateFormat);
         if(!pimInline)date.setRange(new Value(WmYearChooser.MIN_YEAR,1,1,0,0),new Value(WmYearChooser.MAX_YEAR,12,31,0,0));date.setAllowEmpty(false);
         time=new WmEditableChoice(context,font,candidates(),timeText(value,parser),accent);
+        syncDraft();
         if(pimInline){date.setPimInline();time.setPimInline();time.setClosedDropdownClientHeight(256);}
         addView(date,new LayoutParams(-1,-1));addView(time,new LayoutParams(-1,-1));
         date.setOnOpenListener(source->{if(isEnabled()&&dateOpen!=null)dateOpen.open(this);});
         date.setOnValueChangedListener((oldValue,newValue)->commitDate());
         time.setOnOpenListener(source->{if(isEnabled()&&timeOpen!=null)timeOpen.open(this);});
-        time.setOnValueChangedListener(raw->{if(restoring)return;Value next;try{next=parsedValue();}catch(IllegalArgumentException invalid){return;}Value previous=notified;civil=notified=next;
+        time.setOnValueChangedListener(raw->{if(restoring)return;Value next;try{next=parsedValue();}catch(IllegalArgumentException invalid){notifyDraftChanged();return;}Value previous=notified;civil=notified=next;
             if(parser!=desiredParser){int start=time.getSelectionStart(),end=time.getSelectionEnd();parser=desiredParser;parserLocale=locale;replaceTime(timeText(next,parser),start,end);}
-            if(!previous.equals(next)&&changed!=null)changed.changed(previous,next);
+            notifyValueChanged(previous,next);
+            notifyDraftChanged();
         });
     }
     /** Owned segmented DATE control; do not reparent or replace its open/value
@@ -81,7 +87,7 @@ public final class WmDateTimeField extends FrameLayout implements WmControls.Res
     public Value value(){return getValue();}
     public void setValue(Value value){
         checkDate(value);date.setValue(value);civil=notified=value;parser=desiredParser;parserLocale=locale;
-        time.setValue(timeText(value,parser));requestLayout();
+        time.setValue(timeText(value,parser));syncDraft();requestLayout();
     }
     /** A completed date choice changes only the date. Invalid time remains untouched;
      * its combined change is reported once when time editing becomes valid. */
@@ -92,11 +98,24 @@ public final class WmDateTimeField extends FrameLayout implements WmControls.Res
     private void commitDate(){
         if(restoring)return;
         civil=dateValue();requestLayout();
-        Value next;try{next=parsedValue();}catch(IllegalArgumentException invalid){return;}Value previous=notified;civil=notified=next;if(!previous.equals(next)&&changed!=null)changed.changed(previous,next);
+        Value next;try{next=parsedValue();}catch(IllegalArgumentException invalid){notifyDraftChanged();return;}Value previous=notified;civil=notified=next;notifyValueChanged(previous,next);
+        notifyDraftChanged();
     }
     public void setOnDateOpen(OnDateOpen listener){dateOpen=listener;}
     public void setOnTimeOpen(OnTimeOpen listener){timeOpen=listener;}
     public void setOnValueChangedListener(OnValueChangedListener listener){changed=listener;}
+    /** Effective user date/literal-time changes, including invalid drafts, after valid-value notification; setters stay silent. */
+    public void setOnDraftChangedListener(Runnable listener){draftChanged=listener;}
+    private void notifyValueChanged(Value previous,Value next){
+        if(previous.equals(next)||changed==null)return;
+        deliveringValueChange++;try{changed.changed(previous,next);}finally{deliveringValueChange--;}
+    }
+    private void syncDraft(){if(deliveringValueChange==0){draftDate=date.value();draftTime=time.value();}}
+    private void notifyDraftChanged(){
+        if(deliveringValueChange!=0)return;
+        Value current=date.value();String literal=time.value();boolean different=current.year!=draftDate.year||current.month!=draftDate.month||current.day!=draftDate.day||!literal.equals(draftTime);
+        draftDate=current;draftTime=literal;if(different&&draftChanged!=null)draftChanged.run();
+    }
     /** Popup presets start at origin, advancing thirty minutes modulo one day. */
     public void setTimeOrigin(int hour,int minute){
         if(hour<0||hour>23||minute<0||minute>59)throw new IllegalArgumentException("Invalid time origin");origin=hour*60+minute;time.setCandidates(candidates());requestLayout();
@@ -106,6 +125,7 @@ public final class WmDateTimeField extends FrameLayout implements WmControls.Res
         this.locale=locale;formats();date.setLocale(locale);time.setCandidates(candidates());
         if(valid!=null){civil=notified=valid;int start=time.getSelectionStart(),end=time.getSelectionEnd();parser=desiredParser;parserLocale=locale;replaceTime(timeText(valid,parser),start,end);}
         // With invalid input, keep its Editable and previous parser until valid.
+        syncDraft();
         requestLayout();
     }
     /** Self-contained civil/draft interaction snapshot. Popups, gesture capture,
@@ -133,7 +153,7 @@ public final class WmDateTimeField extends FrameLayout implements WmControls.Res
         try{
             String focus=state.getString("focus");if(focus.equals("date"))date.requestFocus();else if(focus.equals("time"))time.requestFocus();else clearFocus();
             date.setValue(restoredCivil);civil=restoredCivil;notified=restoredNotified;origin=state.getInt("origin");parser=restoredParser;parserLocale=parsing;
-            time.setCandidates(state.getStringArray("candidates"));time.setValue(state.getString("time"));time.restoreInteractionState(state.getBundle("time_interaction"));date.restoreInteractionState(state.getBundle("date"));requestLayout();
+            time.setCandidates(state.getStringArray("candidates"));time.setValue(state.getString("time"));time.restoreInteractionState(state.getBundle("time_interaction"));date.restoreInteractionState(state.getBundle("date"));syncDraft();requestLayout();
         }finally{restoring=false;}
     }
     private static int[] parts(Value value){return new int[]{value.year,value.month,value.day,value.hour,value.minute};}
@@ -157,7 +177,7 @@ public final class WmDateTimeField extends FrameLayout implements WmControls.Res
         try{result.getTimeInMillis();if(result.get(Calendar.YEAR)!=year||result.get(Calendar.MONTH)!=month-1||result.get(Calendar.DAY_OF_MONTH)!=day)throw new IllegalArgumentException("Invalid civil date/time");}catch(IllegalArgumentException invalid){throw new IllegalArgumentException("Invalid civil date/time");}return result;
     }
     @Override public void setEnabled(boolean enabled){super.setEnabled(enabled);if(date!=null)date.setEnabled(enabled);if(time!=null)time.setEnabled(enabled);}
-    @Override public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColor){date.onWmRestyle(regular,bold,selection,tabColor);time.onWmRestyle(regular,bold,selection,tabColor);requestLayout();}
+    @Override public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColor){date.onWmRestyle(regular,bold,selection,tabColor);time.onWmRestyle(regular,bold,selection,tabColor);syncDraft();requestLayout();}
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         date.measure(View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));int dateWidth=pimInline?date.pimCaptionWidth():date.getMeasuredWidth();
         int timeWidth=0;for(String candidate:time.candidates())timeWidth=Math.max(timeWidth,(int)Math.ceil(WmFonts.measure(time.getPaint(),candidate)));timeWidth+=time.getPaddingLeft()+time.getPaddingRight();

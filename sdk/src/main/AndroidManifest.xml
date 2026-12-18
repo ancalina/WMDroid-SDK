@@ -5,6 +5,8 @@
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
  <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
  <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+ <!-- A swipe on the hidden status bar opens the notification shade. -->
+ <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
  <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent><package android:name="me.ancal.wmdroid" /><provider android:authorities="me.ancal.wmdroid.shell" /></queries>
  <application />
 </manifest>

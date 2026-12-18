@@ -52,9 +52,12 @@ slug: ko/api
 - [WmBoxSelect](/ko/api/wmboxselect/): 텍스트 셀의 단일, 다중 선택을 bit mask로 관리합니다.
 - [WmThreeStateCheck](/ko/api/wmthreestatecheck/): 미선택, 선택, 부분 선택 상태를 순환하는 CheckBox입니다.
 - [WmScrollView](/ko/api/wmscrollview/): 본문의 finger scroll과 WM 스크롤바를 함께 배치합니다.
+- [WmLineScrollView](/ko/api/wmlinescrollview/): 옛 기기 줄 단위 스크롤 정책을 따르는 ScrollView.
+- [WmTrackBar](/ko/api/wmtrackbar/): 단계 값을 고르는 WM 트랙바.
 - [WmScrollBar](/ko/api/wmscrollbar/): Host의 픽셀 위치를 조작하는 세로 스크롤바입니다.
 - [WmTabStrip](/ko/api/wmtabstrip/): 본문 아래 탭과 너비 초과 시 이동 화살표를 배치합니다.
 - [WmTabDrawable](/ko/api/wmtabdrawable/): 하단 탭의 선택, 비선택 배경과 경계를 그립니다.
+- [WmProgressBar](/ko/api/wmprogressbar/): 블록형 WM 진행률 표시줄입니다.
 - [WmPropertySheet](/ko/api/wmpropertysheet/): 보존된 페이지와 하단 탭, 선택, Apply/Cancel gate를 관리합니다.
 - [WmListSettingsPane](/ko/api/wmlistsettingspane/): 목록과 오른쪽 명령 열을 배치하는 설정 컨테이너입니다.
 - [WmSettingsView](/ko/api/wmsettingsview/): 소유 앱이 제공한 카테고리, 아이콘 메타데이터로 설정 탭과 아이콘 그리드를 만든다.
@@ -89,6 +92,8 @@ slug: ko/api
 - [WmColor](/ko/api/wmcolor/): WM 계열 HSB 색 변환과 기존 Bitmap의 색조 변경.
 - [WmPalette](/ko/api/wmpalette/): 선택색에서 highlight, control face 색을 얻고 ARGB를 보간하는 함수.
 - [WmPaint](/ko/api/wmpaint/): 옛 기기 동작 설정에 따라 client 영역을 위에서 아래로 표시하는 컨테이너.
+- [WmRetro](/ko/api/wmretro/): 옛 기기 줄 단위 스크롤과 16비트 색을 적용합니다.
+- [WmWaitCursor](/ko/api/wmwaitcursor/): 작업 중인 내용 위의 WM 대기 커서.
 - [WmTouchFeedback](/ko/api/wmtouchfeedback/): 팩의 soft/loud touch WAV를 비동기 SoundPool로 재생.
 - [WmTouchSoundOptions](/ko/api/wmtouchsoundoptions/): touch sound 활성화와 soft/loud 선택 컨트롤.
 - [WmVolumeFeedback](/ko/api/wmvolumefeedback/): 음량 조절 단계에 따라 media, ring preview 소리를 재생.
@@ -109,6 +114,7 @@ slug: ko/api
 - [WmDateTimeField](/ko/api/wmdatetimefield/): 날짜 분할 필드와 편집 가능한 시각 콤보를 결합한다.
 - [WmTimeFormat](/ko/api/wmtimeformat/): 일정 설명과 분 단위 시각 문구를 만든다.
 - [WmTaskEditor](/ko/api/wmtaskeditor/): nullable 날짜, 우선 순위, 완료, 범주, 보안 수준을 갖춘 작업/메모 편집기.
+- [WmTasksView](/ko/api/wmtasksview/): 완료 상자, 우선 순위 표시, 기한, 선택적 입력 막대를 갖춘 작업 목록.
 - [WmAppointmentEditor](/ko/api/wmappointmenteditor/): 약속/메모 두 페이지 편집 카드.
 - [WmAppointmentText](/ko/api/wmappointmenttext/): 약속 저장 경계에서 제목의 NUL 종료와 빈 제목 대체를 처리한다.
 - [WmAppointmentReminder](/ko/api/wmappointmentreminder/): 약속의 상대 알림 사용 콤보와 수량, 단위를 표시한다.
@@ -126,10 +132,13 @@ slug: ko/api
 - [WmPhoneKeypad](/ko/api/wmphonekeypad/): 4×4 전화 키패드.
 - [WmPhoneView](/ko/api/wmphoneview/): 번호 입력, 상태, 음성 사서함, 키패드 클라이언트.
 - [WmSpeedDialView](/ko/api/wmspeeddialview/): 단축 다이얼 슬롯과 연락처 이름 목록.
+- [WmAttendeesView](/ko/api/wmattendeesview/): 읽기 전용 참석자 목록을 그룹별로 표시한다.
+- [WmChangeHistory](/ko/api/wmchangehistory/): 불변 상태를 보관하는 50개 필드별 실행 취소와 다시 실행 기록.
 - [WmContactsView](/ko/api/wmcontactsview/): 검색, 영문 첫 글자 그룹, 연락처 목록을 표시한다.
 - [WmContactSummaryView](/ko/api/wmcontactsummaryview/): 연락처 이름, 회사, 직함과 전화/링크/주소 작업, 읽기 전용 메모 탭을 표시한다.
 - [WmContactDetailsView](/ko/api/wmcontactdetailsview/): 연락처 초안을 자세히, 메모 탭으로 편집한다.
 - [WmContactSubcardView](/ko/api/wmcontactsubcardview/): 연락처 이름 또는 주소를 구성 요소별로 입력한다.
+- [WmAccountsView](/ko/api/wmaccountsview/): 읽지 않은 개수와 선택적 둘째 줄을 갖춘 메시징 계정 선택 화면.
 
 ## 문서와 미디어
 

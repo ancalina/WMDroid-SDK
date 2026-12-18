@@ -85,7 +85,7 @@ public final class WmContactSummaryView extends LinearLayout implements WmContro
         rows=new LinearLayout(context);rows.setOrientation(VERTICAL);content.addView(rows,new LayoutParams(-1,-2));summaryScroll=new WmScrollView(context,content);summary.addView(summaryScroll,new LayoutParams(-1,0,1));
         notes=WmControls.text(context,regular,"");notes.setGravity(Gravity.TOP|Gravity.LEFT);notes.setPadding(8,8,8,8);notes.setTextIsSelectable(false);notesScroll=new WmScrollView(context,notes);client.addView(notesScroll,new FrameLayout.LayoutParams(-1,-1));
         message=WmControls.text(context,regular,"");message.setGravity(Gravity.CENTER);message.setPadding(12,0,12,0);message.setBackgroundColor(Color.WHITE);client.addView(message,new FrameLayout.LayoutParams(-1,-1));
-        tabs=new WmTabStrip(context,WmPalette.face(selection));summaryTab=tabs.addTab("요약",regular,()->setTab(0));notesTab=tabs.addTab("메모",regular,()->setTab(1));addView(tabs,new LayoutParams(-1,WmMetrics.TAB));
+        tabs=new WmTabStrip(context,WmPalette.face(selection));summaryTab=tabs.addTab("요약",regular,()->setTab(0));notesTab=tabs.addTab("메모",regular,()->setTab(1));addView(tabs,new LayoutParams(-1,LayoutParams.WRAP_CONTENT));
         onWmLanguageChanged(language);onWmRestyle(regular,bold,selection,WmPalette.face(selection));render();
     }
     private String artworkRevision;

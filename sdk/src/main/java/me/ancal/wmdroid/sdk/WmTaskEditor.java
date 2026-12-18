@@ -139,7 +139,7 @@ public final class WmTaskEditor extends FrameLayout implements WmControls.BackHa
     private void openChoice(WmChoice field){
         final int token=generation+1;WmRadioMenu menu=new WmRadioMenu(getContext(),font,field.displayChoices(),field.displaySelectedIndex(),"",accent,index->{if(token==generation&&field.isEnabled()){closePopup();choose(field,index);}});
         menu.enableChoiceKeyboard(field.displaySelectedIndex(),index->{if(token==generation&&field.isEnabled())choose(field,index);},()->{if(token==generation){closePopup();field.requestFocus();}});
-        menu.enableChoiceCharacterSearch(field.displaySortLocale(),index->{if(token==generation&&field.isEnabled())field.chooseCharacterDisplayIndex(index);});int height=Math.min(menu.choiceDropdownHeight(256),Math.max(0,getHeight()-WmMetrics.TAB));present(menu.menuHeight()>height?new WmScrollView(getContext(),menu):menu,field,Math.max(160,menu.menuWidth()),height);menu.requestFocus();
+        menu.enableChoiceCharacterSearch(field.displaySortLocale(),index->{if(token==generation&&field.isEnabled())field.chooseCharacterDisplayIndex(index);});int height=Math.min(menu.choiceDropdownHeight(256),Math.max(0,sheet.getClientView().getHeight()));present(menu.menuHeight()>height?new WmScrollView(getContext(),menu):menu,field,Math.max(160,menu.menuWidth()),height);menu.requestFocus();
     }
     private void openDate(WmDateField field){
         WmDateTimeField.Value initial=field.value();if(initial==null){Calendar today=Calendar.getInstance();initial=new WmDateTimeField.Value(today.get(Calendar.YEAR),today.get(Calendar.MONTH)+1,today.get(Calendar.DAY_OF_MONTH),0,0);}
@@ -161,7 +161,7 @@ public final class WmTaskEditor extends FrameLayout implements WmControls.BackHa
     private void present(View content,View anchor,int desiredWidth,int desiredHeight){
         closePopup();popup=content;overlay=new FrameLayout(getContext());overlay.setOnClickListener(v->{if(!WmControls.back(popup))closePopup();});content.setClickable(true);View presented=content;
         if(content instanceof WmCalendarPicker){FrameLayout frame=new FrameLayout(getContext());frame.setBackgroundColor(Color.BLACK);frame.setPadding(2,2,2,2);frame.setClickable(true);frame.addView(content,new FrameLayout.LayoutParams(-1,-1));presented=frame;desiredWidth+=4;desiredHeight+=4;}
-        int clientHeight=Math.max(0,getHeight()-WmMetrics.TAB),width=Math.max(0,Math.min(getWidth(),desiredWidth)),height=Math.max(0,Math.min(clientHeight,desiredHeight));Rect bounds=new Rect(0,0,anchor.getWidth(),anchor.getHeight());offsetDescendantRectToMyCoords(anchor,bounds);
+        int clientHeight=Math.max(0,sheet.getClientView().getHeight()),width=Math.max(0,Math.min(getWidth(),desiredWidth)),height=Math.max(0,Math.min(clientHeight,desiredHeight));Rect bounds=new Rect(0,0,anchor.getWidth(),anchor.getHeight());offsetDescendantRectToMyCoords(anchor,bounds);
         int x=Math.max(0,Math.min(getWidth()-width,bounds.left)),y=bounds.bottom;if(y+height>clientHeight)y=bounds.top-height;y=Math.max(0,Math.min(clientHeight-height,y));FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(width,height);position.leftMargin=x;position.topMargin=y;overlay.addView(presented,position);addView(overlay,new FrameLayout.LayoutParams(-1,-1));if(anchor instanceof WmDateField)((WmDateField)anchor).bindDropdown(overlay);else WmChoice.bindDropdown(anchor,overlay);
     }
     public boolean closePopup(){generation++;if(overlay==null)return false;removeView(overlay);overlay=null;popup=null;return true;}

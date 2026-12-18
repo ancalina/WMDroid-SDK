@@ -34,7 +34,11 @@ protected void onMeasure(int width,int height);
 
 인수는 Android MeasureSpec이다. 첫 superclass 측정 후 viewport 측정 높이가 양수이고 내용 측정 높이가 더 크면 스크롤바를 VISIBLE로 하고 내부 ScrollView 오른쪽 margin을 `26`으로 지정한다. 넘치지 않으면 GONE, margin `0`이며 진행 중인 스크롤바 동작도 멈춘다. 상태가 바뀌면 다시 측정하므로 첫 draw 전에 내용 너비를 결정한다.
 
+일반 명령 표시 문자열 모드인 WmRadioMenu의 2픽셀 테두리는 측정 시 이 컨테이너의 foreground로 옮긴다. 행을 스크롤해도 테두리는 viewport 가장자리에 유지된다. icon, 일반 선택 목록의 테두리 동작은 유지한다. 소유자가 menuWidth로 viewport 너비를 정하면 menuHeight가 사용 가능 높이를 넘을 때26을 더한 뒤 화면 너비로 제한해야 한다.
+
 스크롤, 내용/viewport layout 변경은 스크롤바 갱신을 예약한다. API18 이상은 layout 실행 중이면 갱신을 다시 예약한다. API14–17은 `isInLayout()`을 호출하지 않는다.
+
+먼저 스크롤바 여백 없이 콘텐츠를 측정합니다. 폭이 넓어져 콘텐츠가 모두 들어가면 이전 스크롤바 여백도 제거합니다.
 
 ## scrollToPosition
 

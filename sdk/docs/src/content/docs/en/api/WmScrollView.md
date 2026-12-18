@@ -32,7 +32,9 @@ Default scrollbar line step is `44`. A WmRadioMenu with choice keyboard enabled 
 protected void onMeasure(int width,int height);
 ```
 
-Arguments are Android MeasureSpecs. After superclass measurement, makes the scrollbar VISIBLE and sets the internal ScrollView's right margin to `26` when measured viewport height is positive and content height exceeds it. Otherwise uses GONE and margin `0`, and stops active scrollbar behavior. Remeasures when this state changes, so content width is decided before first draw.
+Arguments are Android MeasureSpecs. Measures without a scrollbar gutter first, so a previous narrow layout cannot keep an unnecessary scrollbar visible. Then makes the scrollbar VISIBLE and sets the internal ScrollView's right margin to `26` when measured viewport height is positive and content height exceeds it. Otherwise uses GONE and margin `0`, and stops active scrollbar behavior. Remeasures when this state changes, so content width is decided before first draw.
+
+For normal command-caption WmRadioMenu content, measurement moves its 2-pixel frame to this container's foreground. The frame stays at viewport edges while rows scroll. Icon and ordinary-choice profiles retain their existing frame behavior. A host that sizes the viewport from menuWidth must add 26 when menuHeight exceeds the available height, then clamp to the screen width.
 
 Scrolling and content/viewport layout changes schedule scrollbar updates. On API18 and later, an update during layout is rescheduled. API14–17 do not call `isInLayout()`.
 

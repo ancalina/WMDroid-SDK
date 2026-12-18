@@ -256,4 +256,16 @@ void changed(Value oldValue,Value newValue);
 
 완성된 civil 값 변경. source 내부에서 동기 호출된다.
 
+## 초안 변경
+
+```java
+public void setOnDraftChangedListener(Runnable listener);
+```
+
+사용자가 날짜의 년, 월, 일 또는 시간 원문을 바꾸면 알린다. 유효하지 않거나 불완전한 시간도 포함한다. 유효 값 리스너가 정상 종료한 뒤 동기 호출한다. 같은 날짜와 원문은 알리지 않는다. `null`은 리스너를 해제한다.
+
+`setValue`, `setLocale`, 상태 복원, restyle, 커서, 포커스, 후보 변경은 조용하다. 유효 값 콜백 안에서 같은 필드를 보정하면 최종 화면 값의 변화만 한 번 알린다. 원래 상태로 되돌리면 알리지 않는다. 콜백 예외는 그대로 전달한다.
+
+유효하지 않은 초안은 `saveInteractionState`로 읽는다. `getValue`는 여전히 유효한 시간이 필요하다. 필드 콜백이 반환한 뒤 부모 작업이 값을 다시 조정할 수 있다. 종료 후보의 다음 날 보정 등이 여기에 해당한다. 복합 편집 이력은 부모 작업이 끝난 뒤 기록해야 한다.
+
 소스: `sdk/src/main/java/me/ancal/wmdroid/sdk/WmDateTimeField.java`

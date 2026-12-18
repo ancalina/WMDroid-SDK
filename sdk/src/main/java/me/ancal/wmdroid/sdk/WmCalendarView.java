@@ -419,9 +419,9 @@ public final class WmCalendarView extends LinearLayout implements WmControls.Res
         int firstRow=(int)(currentMinute()/interval);
         if(next.allDay){
             if(firstRow==0)ensureRowVisible(scroll.getHeight()/Math.max(1,rowHeight)/2+12);
-        }else ensureWeekTimedVisible(next);
+        }else ensureTimedVisible(next);
     }
-    private void ensureWeekTimedVisible(Event event){
+    private void ensureTimedVisible(Event event){
         int start=event.startMinute/interval,end=Math.max(start+1,(event.endMinute+interval-1)/interval);
         ensureRowVisible(start>=(int)(currentMinute()/interval)?end:start);
     }
@@ -431,14 +431,14 @@ public final class WmCalendarView extends LinearLayout implements WmControls.Res
         int column=selected!=null?selected.day:timeDay>=0?timeDay:0;
         if(selected!=null&&!allDay){
             Event neighbor=weekTimedNeighbor(selected,direction);
-            if(neighbor!=null){ensureWeekTimedVisible(neighbor);choose(neighbor);return true;}
+            if(neighbor!=null){ensureTimedVisible(neighbor);choose(neighbor);return true;}
         }
         // caldll029066B8 uses60*first selected raw row, including30-minute mode.
         int anchor=selected!=null?weekStartMinute(selected,sourceStart(selected)):timeDay>=0?60*(timeStart/interval):0;
         for(int day=column+direction;day>=0&&day<days;day+=direction){
             Event next=allDay?weekAllDay(day):weekTimedColumn(day,anchor,direction);
             if(next==null)next=allDay?weekTimedColumn(day,anchor,direction):weekAllDay(day);
-            if(next!=null){if(!next.allDay)ensureWeekTimedVisible(next);choose(next);return true;}
+            if(next!=null){if(!next.allDay)ensureTimedVisible(next);choose(next);return true;}
         }
         if(navigateListener!=null){navigateListener.onNavigate(direction);return true;}
         return false;
@@ -500,7 +500,7 @@ public final class WmCalendarView extends LinearLayout implements WmControls.Res
                 if(direction>0)current.right+=10;else current.left=Math.max(0,current.left-10);
                 for(Placement place:placements)if(place.event!=selected){
                     RectF bounds=new RectF(place.bounds);bounds.union(place.busy);
-                    if(RectF.intersects(current,bounds)){choose(place.event);return;}
+                    if(RectF.intersects(current,bounds)){choose(place.event);if(selected==place.event&&days==DAY)ensureTimedVisible(place.event);return;}
                 }
             }
         }

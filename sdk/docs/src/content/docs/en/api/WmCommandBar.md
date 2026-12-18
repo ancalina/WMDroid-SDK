@@ -87,6 +87,10 @@ public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColo
 
 `onWmRestyle` uses `regular` and `new WmBar(getContext(),true,selection)`. It does not use `bold` or `tabColor`.
 
+## Navigation extension
+
+After layout, a bar whose bottom is the bottom of its [WmViewport](/en/api/wmviewport/) content calls `setNavigationRow` with `WmBar.extensionRow`. The navigation-bar area then continues the bar. `restyle` repeats this with the new background.
+
 ## styleKey
 
 ```java

@@ -5,10 +5,14 @@ slug: ko/api/wmcalendarpicker
 [API 색인](/ko/api/)
 
 ```java
-public final class WmCalendarPicker extends LinearLayout implements WmControls.RestyleListener,WmControls.BackHandler
+public final class WmCalendarPicker extends LinearLayout implements WmControls.RestyleListener,WmControls.BackHandler,WmControls.LanguageListener
 ```
 
 월 제목, 달력, 월 목록, 인라인 연도 편집을 결합한 날짜 드롭다운. 소유자가 팝업의 배치와 해제를 수행한다.
+
+월 목록은 [WmCommandMenu](/ko/api/wmcommandmenu/)의 체크된 명령 행, 키보드 포커스, 해제를 사용한다. `WmWindow.popupLayer()`를 입력 영역으로 쓰며, 메뉴 자체는 내용 크기로 측정한다. 최초 터치 X−20, Y=0에 오른쪽 정렬하고 논리 화면 안으로 제한한다. `WmWindow`가 없으면 가장 가까운 조상 `FrameLayout`의 영역을 사용한다. 앞선 터치가 없는 복원은 월 제목의 가로 중심을 기준으로 한다. 연도 선택은 인라인 편집을 사용한다.
+
+인라인 연도 편집은 하드웨어 문자 입력, ACTION_MULTIPLE 문자열, IME commitText의 U+FF10–U+FF19를 ASCII 숫자로 변환한다. 숫자 필터와 연도 범위 검증은 유지한다. 직접 setText는 변환하지 않는다. 직접 Editable 치환은 ASCII 숫자 필터를 유지하며 setComposingText는 숫자를 변환하지 않고 commitText에 전달된 문자열만 변환한다. 종료되거나 분리된 편집기는 오래된 commitText 호출을 거부한다.
 
 ### 생성자
 
@@ -78,6 +82,8 @@ public void restoreInteractionState(Bundle state);
 
 검증 후 기존 nested choice를 교체하고 월 스크롤 또는 연도 초안을 복원한다. 이전 callback 세대를 무효화한다. 잘못된 snapshot은 `IllegalArgumentException`. 날짜 자체는 복원하지 않는다.
 
+attach 전 복원한 월 메뉴는 선택기가 attach될 때 연결한다. 선택기 detach는 열린 메뉴, 편집기를 닫으며 연도 초안을 적용하지 않는다. 초안을 적용하려면 소유자가 제거 전에 연도 편집을 종료해야 한다. picker의 상위 뷰가 소유한 월 메뉴는 Android의 detach 순회 뒤 다음 UI loop에서 제거한다.
+
 ### setOnDateChangeListener
 
 ```java
@@ -126,6 +132,14 @@ public void setLocale(Locale locale);
 
 제목, 달력 문구, 열린 월 목록 또는 연도 편집 문구를 바꾼다. 월 목록 스크롤을 보존한다. null은 `IllegalArgumentException`.
 
+### onWmLanguageChanged
+
+```java
+public void onWmLanguageChanged(String language);
+```
+
+`WmControls.localizeTree()`가 전달한 언어를 catalog Locale로 바꿔 `setLocale()`에 전달한다. 열린 월 메뉴의 문구와 스크롤을 갱신하거나, 연도 입력을 확정하지 않고 문구를 갱신한다. Locale이 같으면 월 메뉴 인스턴스를 유지한다.
+
 ### onWmRestyle
 
 ```java
@@ -133,6 +147,7 @@ public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColo
 ```
 
 header, month, 열린 선택 메뉴에 style을 전달하고 인라인 연도 입력의 위치를 갱신한다.
+
 
 ## OnDateListener
 

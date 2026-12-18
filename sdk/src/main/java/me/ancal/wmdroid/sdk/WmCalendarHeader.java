@@ -150,8 +150,10 @@ public final class WmCalendarHeader extends View implements WmControls.RestyleLi
             if(pressed||active){paint.setColor(selection);canvas.drawRect(item.bounds,paint);paint.setColor(selection);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);canvas.drawRect(item.bounds.left+.5f,item.bounds.top+.5f,item.bounds.right-.5f,item.bounds.bottom-.5f,paint);paint.setStyle(Paint.Style.FILL);}
             if(item.id==PREVIOUS||item.id==NEXT||item.id==TODAY){int index=item.id==PREVIOUS?0:item.id==NEXT?1:2;if(arrows[index]!=null){paint.setFilterBitmap(true);canvas.drawBitmap(arrows[index],item.bounds.centerX()-13,item.bounds.centerY()-16,paint);}else{paint.setColor(pressed?Color.WHITE:Color.BLACK);Path arrow=new Path();int cx=item.bounds.centerX(),cy=item.bounds.centerY(),direction=index==0?-1:1;arrow.moveTo(cx+direction*7,cy);arrow.lineTo(cx-direction*5,cy-10);arrow.lineTo(cx-direction*5,cy+10);arrow.close();canvas.drawPath(arrow,paint);}}
             else{paint.setColor(pressed||active?Color.WHITE:Color.BLACK);Paint.FontMetrics metrics=paint.getFontMetrics();float baseline=item.bounds.centerY()-(metrics.ascent+metrics.descent)/2f;float textRight=item.bounds.right-(item.picker?20:0),x=item.picker?item.bounds.left+4:item.bounds.left+(textRight-item.bounds.left-WmFonts.measure(paint,item.text))/2f;WmFonts.draw(canvas,item.text,x,baseline,paint);
-                if(item.picker){Path triangle=new Path();float cx=item.bounds.right-11,cy=item.bounds.centerY();triangle.moveTo(cx-4,cy-2);triangle.lineTo(cx+4,cy-2);triangle.lineTo(cx,cy+3);triangle.close();canvas.drawPath(triangle,paint);}}
+}
             canvas.restoreToCount(saved);
+            // WM6.1 capture: etched2px BTNSHADOW separator in the prev/next gap.
+            if(item.id==PREVIOUS){paint.setColor(WmControls.SHADOW);canvas.drawRect(item.bounds.right+7,2,item.bounds.right+9,getHeight(),paint);}
         }
     }
     private int hit(float x,float y){layoutItems();if(x<0||x>=getWidth()||y<0||y>=getHeight())return -1;for(int i=items.size()-1;i>=0;i--)if(items.get(i).bounds.contains((int)x,(int)y))return items.get(i).id;return -1;}

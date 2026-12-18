@@ -51,7 +51,10 @@ public final class WmMonthView extends View implements WmControls.RestyleListene
     private static final int[] TODAY_COLORS={0xffffc8c8,0xffffafaf,0xffff7d7d,0xffff4b4b,0xffff1919,0xffff0000,0xffff0000,0xffff0000,0xffff0000,0xffff0000,0xffff0000};
     private final Runnable pulse=new Runnable(){public void run(){
         if(!attached||!isShown()||getWindowVisibility()!=VISIBLE||todayIndex<0)return;
-        int phase=pulseStep%21;if(phase>=11)phase=21-phase;pulseColor=TODAY_COLORS[phase];invalidate();
+        int phase=pulseStep%21;if(phase>=11)phase=21-phase;pulseColor=TODAY_COLORS[phase];
+        // Native timer paints only the today outline, including its DPI border.
+        geometry();setCellBounds(drawCell,todayIndex);
+        invalidate(drawCell.left-WmMetrics.BORDER,drawCell.top-WmMetrics.BORDER,drawCell.right+WmMetrics.BORDER,drawCell.bottom+WmMetrics.BORDER);
         if(pulseStep++<200)postDelayed(this,100);
     }};
     private OnDayClickListener listener;
@@ -95,7 +98,7 @@ public final class WmMonthView extends View implements WmControls.RestyleListene
     public void setFirstDayOfWeek(int day){if(day!=Calendar.SUNDAY&&day!=Calendar.MONDAY)throw new IllegalArgumentException("first weekday must be Sunday or Monday");firstDayOfWeek=day;pressed=-1;tracking=false;calculateFirst();restartPulse();invalidate();}
     public int getFirstDayOfWeek(){return firstDayOfWeek==0?Calendar.getInstance(locale).getFirstDayOfWeek():firstDayOfWeek;}
     public void setColors(int selection,int face){this.selection=selection;this.face=face;invalidate();}
-    /** Optional pack-backed captions; null removes them. Gregorian dates stay unchanged.
+    /** Optional pack-backed captions suppress appointment marks; null restores them. Gregorian dates stay unchanged.
      * Call on the UI thread after loading the immutable calendar on a worker.
      */
     public void setLunarCalendar(WmLunarCalendar calendar){
@@ -176,7 +179,9 @@ public final class WmMonthView extends View implements WmControls.RestyleListene
         }
         paint.setTypeface(calendarFont());Calendar now=Calendar.getInstance();
         for(int index=0;index<42;index++){
-            int[] day=days[index];setCellBounds(drawCell,index);Rect cell=drawCell;boolean down=index==pressed;
+            int[] day=days[index];setCellBounds(drawCell,index);Rect cell=drawCell;
+            if(canvas.quickReject(cell.left,cell.top,cell.right,cell.bottom,Canvas.EdgeType.AA))continue;
+            boolean down=index==pressed;
             boolean today=day[0]==now.get(Calendar.YEAR)&&day[1]==now.get(Calendar.MONTH)+1&&day[2]==now.get(Calendar.DAY_OF_MONTH);
             paint.setColor(down?selection:day[1]!=month?face:Color.WHITE);canvas.drawRect(cell,paint);
             String number=dayNumbers[index];
@@ -184,7 +189,8 @@ public final class WmMonthView extends View implements WmControls.RestyleListene
             if(today){float width=WmFonts.measure(paint,number);paint.setColor(down?Color.WHITE:Color.BLACK);canvas.drawRect(cell.left,cell.top,Math.min(cell.right,cell.left+width+8),Math.min(cell.bottom,cell.top+metrics.descent-metrics.ascent+4),paint);}
             paint.setColor(today?(down?Color.BLACK:Color.WHITE):down?Color.WHITE:weekdayColor((firstWeekday-1+index)%7+1));
             int save=canvas.save();canvas.clipRect(cell);WmFonts.draw(canvas,number,cell.left+2,cell.top-1-metrics.ascent,paint);canvas.restoreToCount(save);
-            Integer value=flags.get(dayKeys[index]);if(value!=null)drawFlags(canvas,cell,value,down);
+            // Native lunar paint skips the month appointment-decoration pass.
+            Integer value=flags.get(dayKeys[index]);if(lunar==null&&value!=null)drawFlags(canvas,cell,value,down);
         }
         // Native PatBlt grid: 1@96 DPI becomes two logical VGA pixels.
         paint.setColor(Color.BLACK);for(int col=0;col<8;col++){int x=col==7?getWidth()-2:weekColumnWidth+col*columnWidth;canvas.drawRect(x,headerHeight,x+2,getHeight(),paint);}
@@ -240,7 +246,7 @@ public final class WmMonthView extends View implements WmControls.RestyleListene
         removeCallbacks(pulse);pulseStep=0;pulseColor=0;todayIndex=-1;
         if(first==null)return;
         Calendar now=Calendar.getInstance();
-        for(int index=0;index<42;index++){int[] day=dateAt(index);if(day[0]==now.get(Calendar.YEAR)&&day[1]==now.get(Calendar.MONTH)+1&&day[2]==now.get(Calendar.DAY_OF_MONTH)){todayIndex=index;break;}}
+        for(int index=0;index<42;index++){int[] day=days[index];if(day[0]==now.get(Calendar.YEAR)&&day[1]==now.get(Calendar.MONTH)+1&&day[2]==now.get(Calendar.DAY_OF_MONTH)){todayIndex=index;break;}}
         if(attached&&isShown()&&getWindowVisibility()==VISIBLE&&todayIndex>=0)postDelayed(pulse,100);
     }
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();attached=true;restartPulse();}

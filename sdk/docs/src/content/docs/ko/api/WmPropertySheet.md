@@ -43,7 +43,7 @@ public int addPage(int pageId,CharSequence title,View page);
 public WmPropertySheet(Context context,Typeface font,int tabColor);
 ```
 
-UI 스레드에서 생성, 변경하고 콜백도 같은 스레드에서 동기 실행한다. 본문은 높이 `40` 논리 픽셀의 탭 위에서 남은 높이를 채운다. 페이지 스크롤, 명령, 데이터 저장은 소유자가 담당한다.
+UI 스레드에서 생성, 변경하고 콜백도 같은 스레드에서 동기 실행한다. 본문은 글꼴에 맞춘 탭 위에서 남은 높이를 채운다. 배치 후 팝업 영역은 getClientView().getHeight()로 구한다. 페이지 스크롤, 명령, 데이터 저장은 소유자가 담당한다.
 
 제목, View는 null 불가이며 View는 부모가 없어야 한다. 위반하면 `IllegalArgumentException`이다. 페이지는 본문을 채운다. 첫 페이지는 페이지 알림, 선택 콜백 없이 선택한다. 나머지는 GONE이지만 연결을 유지한다.
 

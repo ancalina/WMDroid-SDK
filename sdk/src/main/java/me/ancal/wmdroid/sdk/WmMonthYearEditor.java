@@ -37,8 +37,29 @@ final class WmMonthYearEditor extends FrameLayout implements WmControls.RestyleL
         super(context);
         if(locale==null||listener==null||min<0||max<min||year<min||year>max)throw new IllegalArgumentException("invalid year editor arguments");
         this.locale=locale;this.year=year;this.min=min;this.max=max;this.listener=listener;
-        input=new EditText(context);input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);input.setKeyListener(DigitsKeyListener.getInstance("0123456789"));
+        input=new EditText(context){
+            @Override public android.view.inputmethod.InputConnection onCreateInputConnection(EditorInfo info){
+                android.view.inputmethod.InputConnection connection=super.onCreateInputConnection(info);
+                return connection==null?null:new android.view.inputmethod.InputConnectionWrapper(connection,false){
+                    @Override public boolean commitText(CharSequence text,int cursor){
+                        return !finished&&getWindowToken()!=null&&super.commitText(halfwidthDigits(text),cursor);
+                    }
+                };
+            }
+        };input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);input.setKeyListener(new DigitsKeyListener(){
+            @Override protected int lookup(KeyEvent event,android.text.Spannable content){
+                int value=event.getUnicodeChar();return value>=0xff10&&value<=0xff19?value-0xfee0:super.lookup(event,content);
+            }
+            @Override public boolean onKeyOther(View view,android.text.Editable content,KeyEvent event){
+                String text=event.getCharacters();
+                if(event.getAction()==KeyEvent.ACTION_MULTIPLE&&event.getKeyCode()==KeyEvent.KEYCODE_UNKNOWN&&text!=null){
+                    CharSequence normalized=halfwidthDigits(text);
+                    if(normalized!=text)event=new KeyEvent(event.getEventTime(),normalized.toString(),event.getDeviceId(),event.getFlags());
+                }
+                return super.onKeyOther(view,content,event);
+            }
+        });
         input.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setGravity(Gravity.CENTER);input.setIncludeFontPadding(false);input.setTextSize(TypedValue.COMPLEX_UNIT_PX,WmMetrics.FONT);
         input.setMinWidth(0);input.setMinimumWidth(0);input.setMinHeight(0);input.setMinimumHeight(0);
@@ -61,6 +82,23 @@ final class WmMonthYearEditor extends FrameLayout implements WmControls.RestyleL
         WmControls.bindDescription(input,language,"연도");WmControls.bindDescription(up,language,"다음 연도");WmControls.bindDescription(down,language,"이전 연도");
     }
     private static final class Modern {static String tag(Locale locale){return locale.toLanguageTag();}}
+    // Native EDIT subclass applies LCMAP_HALFWIDTH to WM_CHAR, not saved drafts.
+    private static CharSequence halfwidthDigits(CharSequence text){
+        char[] digits=null;
+        for(int i=0;i<text.length();i++){
+            char digit=text.charAt(i);
+            if(digit>=0xff10&&digit<=0xff19){
+                if(digits==null)digits=text.toString().toCharArray();
+                digits[i]=(char)(digit-0xfee0);
+            }
+        }
+        if(digits==null)return text;
+        String normalized=new String(digits);
+        if(!(text instanceof android.text.Spanned))return normalized;
+        android.text.SpannableString result=new android.text.SpannableString(normalized);
+        android.text.TextUtils.copySpansFrom((android.text.Spanned)text,0,text.length(),Object.class,result,0);
+        return result;
+    }
     @Override public void onWmLanguageChanged(String language){setLocale(WmStrings.locale(WmStrings.language(getContext(),language)));}
     void setYear(int year){if(year<min||year>max)throw new IllegalArgumentException("year outside range");this.year=year;input.setText(String.valueOf(year));input.selectAll();}
     private Long parsed(){

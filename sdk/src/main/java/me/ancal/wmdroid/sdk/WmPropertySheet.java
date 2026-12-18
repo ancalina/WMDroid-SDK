@@ -38,7 +38,7 @@ public final class WmPropertySheet extends LinearLayout implements WmControls.Ba
     public WmPropertySheet(Context context,Typeface font,int tabColor){
         super(context);this.font=font;this.tabColor=tabColor;setOrientation(VERTICAL);
         body=new FrameLayout(context);addView(body,new LayoutParams(-1,0,1));
-        strip=new WmTabStrip(context,tabColor);addView(strip,new LayoutParams(-1,WmMetrics.TAB));
+        strip=new WmTabStrip(context,tabColor);addView(strip,new LayoutParams(-1,LayoutParams.WRAP_CONTENT));
     }
     public int addPage(CharSequence title,View page){
         if(notifying)throw new IllegalStateException("Cannot add pages during page notification");
@@ -179,7 +179,7 @@ public final class WmPropertySheet extends LinearLayout implements WmControls.Ba
     public void setPageTitle(int index,CharSequence title){
         checkIndex(index);if(title==null)throw new IllegalArgumentException("Page title required");
         TextView tab=tabs.get(index);tab.setText(title.toString());
-        tab.setLayoutParams(new LinearLayout.LayoutParams(WmControls.tabWidth(tab),WmMetrics.TAB));
+        tab.setLayoutParams(new LinearLayout.LayoutParams(WmControls.tabWidth(tab),WmControls.tabHeight(tab)));
     }
     public void setOnPageChangedListener(OnPageChangedListener listener){this.listener=listener;}
     private void checkIndex(int index){if(index<0||index>=pages.size())throw new IndexOutOfBoundsException("Invalid page index");}
@@ -193,7 +193,7 @@ public final class WmPropertySheet extends LinearLayout implements WmControls.Ba
     @Override public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColor){
         font=regular;this.tabColor=tabColor;
         strip.onWmRestyle(regular,bold,selection,tabColor);
-        for(TextView tab:tabs){tab.setTypeface(regular);WmFonts.attach(tab,regular);tab.setLayoutParams(new LinearLayout.LayoutParams(WmControls.tabWidth(tab),WmMetrics.TAB));}
+        for(TextView tab:tabs){tab.setTypeface(regular);WmFonts.attach(tab,regular);tab.setLayoutParams(new LinearLayout.LayoutParams(WmControls.tabWidth(tab),WmControls.tabHeight(tab)));}
         refreshPages();
     }
 }

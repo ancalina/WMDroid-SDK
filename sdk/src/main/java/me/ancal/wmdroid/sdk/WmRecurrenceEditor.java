@@ -75,7 +75,7 @@ public final class WmRecurrenceEditor extends FrameLayout implements WmControls.
         timeInstruction=label("언제 약속을 시작하고 종료할지 정하십시오.");timeInstruction.setSingleLine(false);timeCaption=label("시간:");durationCaption=label("지속 시간:");timeRange=WmControls.text(context,font,"");
         for(TextView view:new TextView[]{timeInstruction,timeCaption,durationCaption,timeRange})view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,20);
         placeTime(timeInstruction,20,2,440,-2);placeTime(timeCaption,20,80,70,34);placeTime(timeRange,104,80,350,34);updateTimeRange();placeTime(durationCaption,20,136,"ko".equals(language)?156:104,34);placeTime(duration,"ko".equals(language)?184:136,128,210,-2);
-        remove=WmControls.text(context,font,text("되풀이 제거"));captions.put(remove,"되풀이 제거");WmControls.button(remove,accent);remove.setFocusableInTouchMode(true);placeTime(remove,20,196,314,42);remove.setOnClickListener(v->{removed=true;pattern.setSelectedMask(0);closePopup();if(finish!=null)finish.run();});
+        remove=WmControls.text(context,font,text("되풀이 제거"));captions.put(remove,"되풀이 제거");WmControls.button(remove,accent);remove.setFocusable(true);placeTime(remove,20,196,314,42);remove.setOnClickListener(v->{removed=true;pattern.setSelectedMask(0);closePopup();if(finish!=null)finish.run();});
         LinearLayout typePage=page();typePage.addView(pattern,new LinearLayout.LayoutParams(-1,48));
         dailyPanel=page();line(dailyPanel,dailyEvery,40,dailyInterval,88,label("일마다"),-1);line(dailyPanel,dailyWeekdays,-1);typePage.addView(dailyPanel);
         weeklyPanel=page();line(weeklyPanel,weeklyInterval,88,label("주마다"),-1);weeklyPanel.addView(weekdays,new LinearLayout.LayoutParams(-1,48));typePage.addView(weeklyPanel);

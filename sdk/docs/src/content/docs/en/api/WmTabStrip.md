@@ -16,7 +16,7 @@ public final class WmTabStrip extends LinearLayout implements WmControls.Restyle
 public WmTabStrip(Context context,int color);
 ```
 
-Construct and modify on the UI thread; callbacks run there. `color` is the strip and arrow face color. Default height is `40` SDK logical pixels and width is MATCH_PARENT. Layout has no padding and bottom-aligns tabs. The owner manages page content and page transitions.
+Construct and modify on the UI thread; callbacks run there. `color` is the strip and arrow face color. Default layout is MATCH_PARENT × WRAP_CONTENT. Height follows the tallest tab font; an empty strip requests `43` logical pixels. Layout has no padding and bottom-aligns tabs. The owner manages page content and page transitions.
 
 ## addTab
 
@@ -24,11 +24,11 @@ Construct and modify on the UI thread; callbacks run there. `color` is the strip
 public TextView addTab(String title,Typeface font,Runnable action);
 ```
 
-Creates an initially unselected TextView and returns its internal reference. Displays the supplied title with shared font/tab styles. Initial width is `ceil(WmFonts.measure(...))+32`; height is `40` logical pixels. Allows keyboard focus but not touch-mode focus.
+Creates an initially unselected TextView and returns its internal reference. Displays the supplied title with shared font/tab styles. Width and height use [WmControls.tabWidth and tabHeight](/en/api/wmcontrols/#tabwidth). Allows keyboard focus but not touch-mode focus.
 
 `action` must be non-null. Construction does not validate it; null causes `NullPointerException` on activation. Click invokes it synchronously only when both the strip and tab are enabled. The owner must update content and selection with [WmControls.tab](/en/api/wmcontrols/) or [WmPropertySheet](/en/api/wmpropertysheet/). Apply the shared tab style rather than only setSelected to notify selection changes.
 
-Caption changes recalculate width and request selected-tab reveal. Font-only changes still measure the existing LayoutParams width. Use [WmControls.restyleTree](/en/api/wmcontrols/) or reapply `WmControls.tabWidth(tab)` to layout width. Do not replace the internal tabs, key listeners, or overflow structure.
+Each measurement recalculates caption widths and the shared height from current fonts and text sizes. Caption/font changes also reveal the selected tab. Do not replace the internal tabs, key listeners, or overflow structure.
 
 ## Keyboard navigation
 
@@ -42,9 +42,9 @@ Other navigation DOWN calls performClick on a different enabled target, then req
 protected void onMeasure(int widthSpec,int heightSpec);
 ```
 
-Arguments are Android MeasureSpecs. Measures each tab with EXACTLY `max(0,LayoutParams.width)×40`. Resolves the strip's total tab width and height `40` against parent constraints.
+Arguments are Android MeasureSpecs. Recalculates tab widths and resolves the tallest tab height against parent constraints. All tabs receive the same resolved height. Explicit parent height constraints still take precedence.
 
-Shows right-side overflow when total tab width exceeds measured width. Each arrow's `side` is the first tab's `round(descent-ascent)+8`, clamped to `0..min(stripHeight,stripWidth/2)`. Tab viewport width is `stripWidth−2*side`. This font calculation is an Android adaptation.
+Shows right-side overflow when total tab width exceeds measured width. Each arrow's `side` is the first tab's `fontCellHeight+8`, clamped to `0..min(stripHeight,stripWidth/2)`. Tab viewport width is `stripWidth−2*side`. Font-cell calculation follows the supported-file/fallback rules of WmControls.tabHeight.
 
 Width, font-metric, or selection changes adjust the viewport at the next measurement to reveal the selected tab. A tab wider than the viewport aligns its leading position without guaranteeing complete visibility. Arrow scrolling does not change selection or pages.
 
@@ -57,7 +57,7 @@ protected void dispatchDraw(Canvas canvas);
 
 Offsets tabs left by the cumulative width before the first visible index and bottom-aligns them. Places overflow at the bottom-right; left/right arrow hit areas overlap by `2` logical pixels.
 
-Clips tab drawing to the viewport and draws overflow outside it. Tab selection backgrounds/borders follow [WmTabDrawable](/en/api/wmtabdrawable/). Arrows have a black `2`-pixel border and the strip face color. Pressed faces are black; arrow ink is normally black, pressed white, and disabled SHADOW.
+Clips tab drawing to the viewport and draws overflow outside it. Tab selection backgrounds/borders follow [WmTabDrawable](/en/api/wmtabdrawable/). Past the last tab, the unselected top border (y=`1`, height `2`) continues to the viewport edge. Arrows have a black `2`-pixel border and the strip face color. Pressed faces are black; arrow ink is normally black, pressed white, and disabled SHADOW.
 
 ## dispatchTouchEvent
 

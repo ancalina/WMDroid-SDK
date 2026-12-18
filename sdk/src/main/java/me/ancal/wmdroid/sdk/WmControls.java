@@ -75,15 +75,19 @@ public final class WmControls {
     }
     public static void localizeTree(View root,String language){
         if(root==null)return;Style state=STYLES.get(root);if(state!=null)localize(root,state,language);
-        if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int i=0;i<group.getChildCount();i++)localizeTree(group.getChildAt(i),language);}
+        if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(View child:children(group))if(child.getParent()==group)localizeTree(child,language);}
         if(root instanceof LanguageListener)((LanguageListener)root).onWmLanguageChanged(language);
+    }
+    private static View[] children(ViewGroup group){
+        // Callbacks can dismiss/reorder siblings; do not iterate the live child array.
+        View[] children=new View[group.getChildCount()];for(int i=0;i<children.length;i++)children[i]=group.getChildAt(i);return children;
     }
     private static void localize(View view,Style state,String language){
         if(state.authoredText!=null&&view instanceof TextView){
             TextView text=(TextView)view;String caption=state.textKey==null?WmStrings.text(view.getContext(),language,state.authoredText):WmStrings.text(view.getContext(),language,state.authoredText,state.textKey);
             if(state.formatValues!=null)caption=String.format(WmStrings.locale(WmStrings.language(view.getContext(),language)),caption,state.formatValues);
             if(!TextUtils.equals(text.getText(),caption))text.setText(caption);
-            if(state.tab){ViewGroup.LayoutParams size=text.getLayoutParams();if(size!=null&&size.width>=0){int width=tabWidth(text);if(size.width!=width){size.width=width;text.setLayoutParams(size);}}}
+            if(state.tab)resizeTab(text);
         }
         if(state.authoredHint!=null&&view instanceof TextView){TextView text=(TextView)view;String hint=WmStrings.text(view.getContext(),language,state.authoredHint);if(!TextUtils.equals(text.getHint(),hint))text.setHint(hint);}
         if(state.authoredDescription!=null){String description=WmStrings.text(view.getContext(),language,state.authoredDescription);if(!TextUtils.equals(view.getContentDescription(),description))view.setContentDescription(description);}
@@ -241,10 +245,18 @@ public final class WmControls {
         state.indicatorGap=gap;
         int color=WmPalette.highlight(selection);if(state.indicatorColor!=color){state.indicatorColor=color;view.invalidate();}
     }
-    public static int tabWidth(TextView view){return (int)Math.ceil(WmFonts.measure(view.getPaint(),view.getText().toString()))+32;}
+    /** Maximized bottom-sheet padding10 and native minimum at logical192 DPI. */
+    public static int tabWidth(TextView view){return Math.max((int)Math.ceil(WmFonts.measure(view.getPaint(),WmTabCaption.extent(view.getText())))+20,2*(10+2*WmFonts.averageWidth(view.getPaint())));}
+    /** commctrl32A29AC: cell height plus padding/edge and bottom-tab adjustment. */
+    public static int tabHeight(TextView view){return WmFonts.cellHeight(view.getPaint())+14;}
+    private static void resizeTab(TextView view){
+        ViewGroup.LayoutParams size=view.getLayoutParams();if(size==null)return;
+        int width=size.width>=0?tabWidth(view):size.width,height=size.height>=0?tabHeight(view):size.height;
+        if(size.width!=width||size.height!=height){size.width=width;size.height=height;view.setLayoutParams(size);}
+    }
     public static void tab(TextView view,boolean selected,int tabColor){
         boolean changed=view.isSelected()!=selected;
-        style(view).tab=true;view.setBackgroundDrawable(new WmTabDrawable(selected,tabColor));view.setSelected(selected);view.setSoundEffectsEnabled(false);
+        style(view).tab=true;WmTabCaption.apply(view);view.setPadding(10,0,10,0);resizeTab(view);view.setBackgroundDrawable(new WmTabDrawable(selected,tabColor));view.setSelected(selected);view.setSoundEffectsEnabled(false);
         if(changed&&view.getParent() instanceof WmTabStrip)((WmTabStrip)view.getParent()).onTabSelectionChanged(view);
     }
     public static StateListDrawable background(int normal,int selected){
@@ -252,12 +264,13 @@ public final class WmControls {
         for(int state:new int[]{android.R.attr.state_pressed,android.R.attr.state_selected,android.R.attr.state_focused})result.addState(new int[]{state},new ColorDrawable(selected));
         result.addState(new int[]{},new ColorDrawable(normal));result.setEnterFadeDuration(0);result.setExitFadeDuration(0);return result;
     }
-    public static void entry(TextView view,int selection){view.setSoundEffectsEnabled(false);Style state=style(view);state.entry=true;state.button=false;state.tab=false;entryAppearance(view,selection);}
+    public static void entry(TextView view,int selection){WmTabCaption.clear(view);view.setSoundEffectsEnabled(false);Style state=style(view);state.entry=true;state.button=false;state.tab=false;entryAppearance(view,selection);}
     public static void entryBackground(View view,int selection){view.setSoundEffectsEnabled(false);style(view).entryBackground=true;view.setBackgroundDrawable(background(SURFACE,selection));}
     /** Opt a page header or control container into live semantic face updates. */
     public static void faceBackground(View view,int selection){style(view).faceBackground=true;view.setBackgroundColor(WmPalette.face(selection));}
     public static void button(TextView view){button(view,DEFAULT_SELECTION);}
     public static void button(TextView view,int selection){
+        WmTabCaption.clear(view);
         if(!style(view).text)textStyle(view,view.getTypeface());Style state=style(view);state.button=true;state.entry=false;state.tab=false;
         int inset=WmMetrics.EDGE+(state.defaultButton?WmMetrics.BORDER:0);
         view.setGravity(Gravity.CENTER);view.setPadding(inset,inset,inset,inset);clearMinimums(view);view.setSoundEffectsEnabled(false);
@@ -290,13 +303,13 @@ public final class WmControls {
             if(state.entryBackground)root.setBackgroundDrawable(background(SURFACE,selection));
             if(state.faceBackground)root.setBackgroundColor(WmPalette.face(selection));
             if(root instanceof TextView){TextView text=(TextView)root;
-                if(state.tab){text.setBackgroundDrawable(new WmTabDrawable(text.isSelected(),tabColor));text.setTextColor(plainTextColors());ViewGroup.LayoutParams params=text.getLayoutParams();if(params!=null&&params.width>=0){int width=tabWidth(text);if(params.width!=width){params.width=width;text.setLayoutParams(params);}}}
+                if(state.tab){WmTabCaption.apply(text);text.setBackgroundDrawable(new WmTabDrawable(text.isSelected(),tabColor));text.setTextColor(plainTextColors());resizeTab(text);}
                 else if(state.button)buttonAppearance(text,selection);
                 else if(state.entry)entryAppearance(text,selection);
                 else if(state.check){text.setTextColor(plainTextColors());restyleIndicator((android.widget.CompoundButton)text,selection);}
             }
         }
-        if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int i=0;i<group.getChildCount();i++)restyleTree(group.getChildAt(i),regular,bold,selection,tabColor);}
+        if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(View child:children(group))if(child.getParent()==group)restyleTree(child,regular,bold,selection,tabColor);}
         if(root instanceof RestyleListener)((RestyleListener)root).onWmRestyle(regular,bold,selection,tabColor);
     }
     private static ColorStateList plainTextColors(){return new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{SHADOW,Color.BLACK});}
@@ -351,26 +364,18 @@ public final class WmControls {
         android.graphics.Path path=new android.graphics.Path();for(int i=0;i<rects.length;i+=4)path.addRect(rects[i],rects[i+1],rects[i+2],rects[i+3],android.graphics.Path.Direction.CW);return path;
     }
 
-    /** Original GWE bitmap4 radio glyph, vectorized without platform tint or animation. */
+    /** GWE bitmap4 radio glyph extents, drawn as anti-aliased circles without platform tint or animation. */
     private static final class RadioMark extends Drawable {
-        private static final int[] OUTER={11,19,8,22,7,23,5,25,4,26,3,27,3,27,2,28,1,29,1,29,1,29,0,30,0,30,0,30,0,30,0,30,0,30,0,30,0,30,1,29,1,29,1,29,2,28,3,27,3,27,4,26,5,25,7,23,8,22,11,19};
-        private static final int[] INNER={0,0,0,0,11,19,9,21,7,23,6,24,5,25,4,26,4,26,3,27,3,27,2,28,2,28,2,28,2,28,2,28,2,28,2,28,2,28,3,27,3,27,4,26,4,26,5,25,6,24,7,23,9,21,11,19,0,0,0,0};
-        private static final int[] DOT={0,0,0,0,0,0,0,0,0,0,0,0,12,18,10,20,8,22,8,22,7,23,7,23,6,24,6,24,6,24,6,24,6,24,6,24,7,23,7,23,8,22,8,22,10,20,12,18,0,0,0,0,0,0,0,0,0,0,0,0};
-        private final Paint paint=new Paint();private boolean checked,enabled=true,pressed,focused;private int alpha=255;
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);private boolean checked,enabled=true,pressed,focused;private int alpha=255;
         @Override public boolean isStateful(){return true;}
         @Override protected boolean onStateChange(int[] states){
             boolean c=false,e=false,p=false,f=false;if(states!=null)for(int state:states){if(state==android.R.attr.state_checked)c=true;else if(state==android.R.attr.state_enabled)e=true;else if(state==android.R.attr.state_pressed)p=true;else if(state==android.R.attr.state_focused)f=true;}
             if(c==checked&&e==enabled&&p==pressed&&f==focused)return false;checked=c;enabled=e;pressed=p;focused=f;invalidateSelf();return true;
         }
-        private static android.graphics.Path shape(int[] rows){android.graphics.Path path=new android.graphics.Path();for(int y=0;y<30;y++)if(rows[2*y]<rows[2*y+1])path.addRect(rows[2*y],y,rows[2*y+1],y+1,android.graphics.Path.Direction.CW);return path;}
-        private final android.graphics.Path inner=shape(INNER),dot=shape(DOT),border=border(),focus=indicatorFocusMask(true);
-        private static android.graphics.Path border(){
-            android.graphics.Path path=new android.graphics.Path();
-            for(int y=0;y<30;y++){int left=OUTER[2*y],right=OUTER[2*y+1],insideLeft=INNER[2*y],insideRight=INNER[2*y+1];
-                if(insideLeft==insideRight)path.addRect(left,y,right,y+1,android.graphics.Path.Direction.CW);
-                else{path.addRect(left,y,insideLeft,y+1,android.graphics.Path.Direction.CW);path.addRect(insideRight,y,right,y+1,android.graphics.Path.Direction.CW);}
-            }return path;
-        }
+        // Same extents as the bitmap rows (outer 0..30, inner 2..28, dot 6..24), as smooth circles for high-DPI screens.
+        private final android.graphics.Path inner=circle(13),dot=circle(9),border=ring(),focus=indicatorFocusMask(true);
+        private static android.graphics.Path circle(float r){android.graphics.Path path=new android.graphics.Path();path.addCircle(15,15,r,android.graphics.Path.Direction.CW);return path;}
+        private static android.graphics.Path ring(){android.graphics.Path path=circle(15);path.addCircle(15,15,13,android.graphics.Path.Direction.CCW);return path;}
         private void band(Canvas canvas,android.graphics.Path shape,int color){paint.setColor(color);paint.setAlpha(alpha);canvas.drawPath(shape,paint);}
         @Override public void draw(Canvas canvas){
             if(getBounds().isEmpty())return;int size=Math.min(getBounds().width(),getBounds().height()),save=canvas.save();canvas.translate(getBounds().left,getBounds().top+(getBounds().height()-size)/2f);canvas.scale(size/30f,size/30f);

@@ -1,6 +1,7 @@
 package me.ancal.wmdroid.sdk;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -19,7 +20,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Shared command/radio popup body. Row44/padding32,12/dot8 remain provisional VGA
+/** Shared command/radio popup body. Literal radio row44/padding32,12/dot8 remain provisional VGA
  * metrics. The14px submenu mask/placement trace GWES BITMAP5 at192dpi
  * with default WidgSz=0; separator9px/1px rule remains an adaptation.
  * Selection callbacks use entry indices. */
@@ -41,6 +42,10 @@ public final class WmRadioMenu extends LinearLayout implements WmControls.Restyl
     private boolean sortedSearch;
     private final SparseBooleanArray characterKeys=new SparseBooleanArray();
     private boolean choiceTouchActive;
+    private boolean commandSelection;
+    private boolean commandCaptions;
+    // GWES 4CF74/7AB14, logical192 DPI, WidgSz0 and original hive cxVScr13.
+    private static final int COMMAND_LEFT=30,COMMAND_ARROW=14,COMMAND_SCROLL=26;
     private String selectedSuffix;
     private Bitmap[] rowIcons;
     private boolean iconBold;
@@ -106,9 +111,10 @@ public final class WmRadioMenu extends LinearLayout implements WmControls.Restyl
         for(int i=0;i<labels.length;i++){
             FrameLayout row=(FrameLayout)getChildAt(i);Label label=labels[i];
             if(label==null){View line=row.getChildAt(0);line.setBackgroundColor(Color.BLACK);FrameLayout.LayoutParams rule=(FrameLayout.LayoutParams)line.getLayoutParams();rule.leftMargin=11;rule.rightMargin=15;line.setLayoutParams(rule);continue;}
-            for(Mark mark:label.marks)row.removeView(mark);label.marks.clear();label.icon=rowIcons[i];label.setPadding(40,0,8,0);label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,textSize);
+            for(Mark mark:label.marks)row.removeView(mark);label.marks.clear();label.icon=rowIcons[i];label.setPadding(40,0,8,0);label.setGravity(Gravity.CENTER_VERTICAL);label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,textSize);
             label.setLayoutParams(new FrameLayout.LayoutParams(-1,36));row.setLayoutParams(new LayoutParams(-1,36));
         }
+        if(commandCaptions)updateCommandCaptions(getResources().getConfiguration());
         onWmRestyle(regular,bold,selection,WmPalette.face(selection));
     }
     private void styleIconRows(int selection){
@@ -125,7 +131,7 @@ public final class WmRadioMenu extends LinearLayout implements WmControls.Restyl
      * keeps that last committed value. Touch still uses the constructor callback.
      * ponytail: native typeahead/owner-draw/multiselect are not implemented here. */
     public void enableChoiceKeyboard(int selected,Selection live,Runnable close){
-        if(rowIcons!=null||selected < -1||selected>=entries.length||live==null||close==null)throw new IllegalArgumentException("Invalid choice keyboard");
+        if(commandCaptions||rowIcons!=null||selected < -1||selected>=entries.length||live==null||close==null)throw new IllegalArgumentException("Invalid choice keyboard");
         for(WmMenuItem entry:entries)if(entry.separator||entry.hasChildren()||!entry.enabled)throw new IllegalArgumentException("Ordinary choices required");
         choiceIndex=selected;choiceCaret=entries.length==0?0:selected;choiceTouchActive=false;keyboardSelection=live;keyboardClose=close;setFocusable(true);setFocusableInTouchMode(true);
         for(Label label:labels)bindChoiceTouch(label);
@@ -330,25 +336,161 @@ public final class WmRadioMenu extends LinearLayout implements WmControls.Restyl
     public View row(int index){return index<0||index>=labels.length?null:labels[index];}
     /** -1 clears the parent-row highlight. */
     public void setSubmenuSelected(int index){for(int i=0;i<labels.length;i++)if(labels[i]!=null){labels[i].setPressed(false);labels[i].setSelected(i==index&&entries[i].enabled&&entries[i].hasChildren());}}
-    private void measureWidth(){menuWidth=entries.length==0?getPaddingLeft()+getPaddingRight():0;for(int i=0;i<labels.length;i++)if(labels[i]!=null)menuWidth=Math.min(WmMetrics.WIDTH,Math.max(menuWidth,(int)Math.ceil(WmFonts.measure(labels[i].getPaint(),entries[i].label))+(rowIcons!=null?60:keyboardSelection!=null?5:entries[i].hasChildren()?60:48)));}
+    void setCommandSelected(int index){
+        if(!commandSelection){commandSelection=true;styleCommandRows();}
+        for(int i=0;i<labels.length;i++)if(labels[i]!=null){labels[i].setPressed(false);labels[i].setSelected(i==index);}
+        // Native selection scrolls separators too; highlighting remains label-only.
+        if(index>=0&&index<labels.length){View row=getChildAt(index);row.requestRectangleOnScreen(new Rect(0,0,row.getWidth(),row.getHeight()),true);}
+    }
+    private void styleCommandRows(){
+        for(Label label:labels)if(label!=null){
+            // Native selected+disabled keeps HIGHLIGHT background and GRAYTEXT.
+            android.graphics.drawable.StateListDrawable face=new android.graphics.drawable.StateListDrawable();
+            face.addState(new int[]{android.R.attr.state_selected},new android.graphics.drawable.ColorDrawable(selectionColor));
+            face.addState(new int[]{},WmControls.background(Color.WHITE,selectionColor));label.setBackgroundDrawable(face);
+        }
+    }
+    /** Enables normal popup caption parsing and font-derived command geometry.
+     * Ordinary choice keyboard mode cannot be converted to a command menu. */
+    public void useCommandCaptions(){
+        if(keyboardSelection!=null)throw new IllegalStateException("Choice keyboard already configured");
+        commandCaptions=true;updateCommandCaptions(getResources().getConfiguration());
+    }
+    boolean normalCommandRows(){return commandCaptions&&rowIcons==null;}
+    private void updateCommandCaptions(Configuration config){
+        // GWES 201E4/7B8F4 requires a present, enabled alphanumeric hardware keyboard.
+        boolean showMnemonics=config.keyboard==Configuration.KEYBOARD_QWERTY&&config.hardKeyboardHidden==Configuration.HARDKEYBOARDHIDDEN_NO;
+        for(int i=0;i<labels.length;i++)if(labels[i]!=null){
+            Label label=labels[i];String raw=entries[i].label;int nul=raw.indexOf(0);if(nul>=0)raw=raw.substring(0,nul);
+            int tab=rowIcons==null?raw.indexOf('\t'):-1;
+            Caption body=new Caption(tab<0?raw:raw.substring(0,tab),showMnemonics);
+            Caption shortcut=tab<0?null:new Caption(raw.substring(tab+1),showMnemonics);
+            label.mnemonic=body.mnemonic;label.setText(body.text);label.shortcut=shortcut==null?null:shortcut.text;
+            label.shortcutMnemonic=shortcut==null?-1:shortcut.mnemonic;label.shortcutLine=null;
+            label.setContentDescription(body.text+(shortcut==null?"":"\t"+shortcut.text)+(entries[i].checked?selectedSuffix:""));
+        }
+        measureWidth();requestLayout();
+    }
+    @Override protected void onConfigurationChanged(Configuration config){
+        super.onConfigurationChanged(config);if(commandCaptions)updateCommandCaptions(config);
+    }
+    private void measureWidth(){
+        if(commandCaptions&&rowIcons==null){
+            int body=0,shortcut=0;
+            for(Label label:labels)if(label!=null){body=Math.max(body,(int)Math.ceil(WmFonts.measure(label.getPaint(),label.getText().toString())));if(label.shortcut!=null)shortcut=Math.max(shortcut,(int)Math.ceil(WmFonts.measure(label.getPaint(),label.shortcut)));}
+            int client=(int)Math.min(WmMetrics.WIDTH-4*WmMetrics.BORDER-COMMAND_SCROLL,(long)body+COMMAND_LEFT+10+COMMAND_ARROW+(shortcut==0?0:(long)shortcut+5));
+            menuWidth=client+getPaddingLeft()+getPaddingRight();
+            for(int i=0;i<labels.length;i++)if(labels[i]!=null){Label label=labels[i];label.shortcutReserve=shortcut==0?0:COMMAND_ARROW+shortcut+10;label.commandRow=true;label.commandRight=entries[i].hasChildren()?COMMAND_ARROW+10:10;layoutCommandRow(label);label.prepareShortcut();label.prepareBody();}
+            return;
+        }
+        menuWidth=entries.length==0?getPaddingLeft()+getPaddingRight():0;for(int i=0;i<labels.length;i++)if(labels[i]!=null){labels[i].commandRow=false;menuWidth=Math.min(WmMetrics.WIDTH,Math.max(menuWidth,(int)Math.ceil(WmFonts.measure(labels[i].getPaint(),commandCaptions?labels[i].getText().toString():entries[i].label))+(rowIcons!=null?60:keyboardSelection!=null?5:entries[i].hasChildren()?60:48)));}
+    }
+    private static void layoutCommandRow(Label label){
+        // shortcut: primary Android font CY substitutes for GDI cache25/27; native font raster/driver parity remains unverified.
+        Paint.FontMetrics metrics=label.getPaint().getFontMetrics();int cy=Math.max(1,(int)Math.ceil(metrics.descent-metrics.ascent)),height=4*cy/3+1;
+        label.setGravity(Gravity.TOP|Gravity.LEFT);FrameLayout row=(FrameLayout)label.getParent();
+        if(label.getLayoutParams().height!=height){android.view.ViewGroup.LayoutParams p=label.getLayoutParams();p.height=height;label.setLayoutParams(p);}
+        if(row.getLayoutParams().height!=height){android.view.ViewGroup.LayoutParams p=row.getLayoutParams();p.height=height;row.setLayoutParams(p);}
+        for(Mark mark:label.marks){FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)mark.getLayoutParams();int top=mark.arrow?((height-COMMAND_ARROW)>>1)-1:(height-8)/2;if(p.topMargin!=top){p.topMargin=top;mark.setLayoutParams(p);}}
+    }
+    private static final class Caption {
+        final String text;final int mnemonic;
+        Caption(String raw,boolean show){
+            StringBuilder caption=new StringBuilder(raw.length());int underline=-1;
+            for(int p=0;p<raw.length();p++){
+                char value=raw.charAt(p);
+                if(value=='&'){
+                    if(p+1<raw.length()&&raw.charAt(p+1)=='&'){caption.append('&');p++;}
+                    else if(show)underline=caption.length();
+                }else if(!show&&value=='('&&p+1<raw.length()&&raw.charAt(p+1)=='&'){
+                    int end=raw.indexOf(')',p+2);if(end>=0)p=end;else caption.append(value);
+                }else caption.append(value=='\t'?' ':value);
+            }
+            text=caption.toString();mnemonic=underline<text.length()?underline:-1;
+        }
+    }
     @Override public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColor){
         WmScrollView scroll=keyboardSelection!=null&&getParent() instanceof android.widget.ScrollView&&getParent().getParent() instanceof WmScrollView?(WmScrollView)getParent().getParent():null;
         int oldHeight=scroll==null||entries.length==0?0:getChildAt(0).getLayoutParams().height;
         int offset=scroll==null?0:scroll.getRequestedScrollPosition();
         Typeface font=rowIcons!=null&&iconBold?bold:regular;menuFont=font;selectionColor=selection;
-        for(Label label:labels)if(label!=null){label.setTypeface(font);WmFonts.attach(label,font);WmControls.entry(label,selection);if(rowIcons!=null)label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,iconTextSize);}if(rowIcons!=null)styleIconRows(selection);if(keyboardSelection!=null)styleChoiceRows();measureWidth();requestLayout();
+        for(Label label:labels)if(label!=null){label.setTypeface(font);WmFonts.attach(label,font);WmControls.entry(label,selection);if(rowIcons!=null)label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,iconTextSize);}if(rowIcons!=null)styleIconRows(selection);if(commandSelection)styleCommandRows();if(keyboardSelection!=null)styleChoiceRows();measureWidth();requestLayout();
         // GWES AA1DC/A9F34 retains list top index across font/row-height
         // changes. Keep modern finger scrolling's fractional row as well.
         if(oldHeight>0){int height=getChildAt(0).getLayoutParams().height;if(height!=oldHeight)scroll.scrollToPosition(Math.round((float)offset*height/oldHeight));}
     }
     private static final class Label extends TextView {
         final java.util.ArrayList<Mark> marks=new java.util.ArrayList<Mark>();
-        int index=-1;
+        int index=-1,mnemonic=-1;
+        boolean commandRow;
+        String shortcut;
+        int shortcutMnemonic=-1,shortcutReserve,commandRight,shortcutColor;
+        float shortcutUnderlineLeft,shortcutUnderlineRight;
+        WmFonts.PreparedLine shortcutLine;
+        WmFonts.PreparedLine bodyLine,bodyDots;
+        int bodyKeep,bodyColor;
+        float bodyUnderlineLeft,bodyUnderlineRight;
+        final Paint mnemonicPaint=new Paint();
         Bitmap icon;
         final Rect iconBounds=new Rect(4,2,36,34);
         Label(Context context){super(context);}
-        @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);if(icon!=null)canvas.drawBitmap(icon,null,iconBounds,null);}
-        @Override protected void drawableStateChanged(){super.drawableStateChanged();if(marks!=null)for(Mark mark:marks)mark.invalidate();}
+        void prepareShortcut(){
+            shortcutLine=null;if(shortcut==null)return;
+            Paint paint=new Paint(getPaint());shortcutColor=getCurrentTextColor();paint.setColor(shortcutColor);paint.setTextAlign(Paint.Align.LEFT);
+            shortcutLine=WmFonts.prepare(paint,shortcut);
+            if(shortcutMnemonic>=0){shortcutUnderlineLeft=WmFonts.measure(paint,shortcut.substring(0,shortcutMnemonic));shortcutUnderlineRight=WmFonts.measure(paint,shortcut.substring(0,shortcutMnemonic+1));}
+        }
+        void prepareBody(){
+            bodyLine=bodyDots=null;if(!commandRow)return;
+            Paint paint=new Paint(getPaint());bodyColor=getCurrentTextColor();paint.setColor(bodyColor);paint.setTextAlign(Paint.Align.LEFT);
+            String text=getText().toString();bodyKeep=text.length();
+            int width=Math.max(0,getMeasuredWidth()-getPaddingLeft()-getPaddingRight());
+            if(WmFonts.measure(paint,text)>width){
+                bodyDots=WmFonts.prepare(paint,"...");float available=Math.max(0,width-bodyDots.width);
+                // shortcut: clamp negative space instead of GWES's sign-bit mask; retain clipping on narrow Android viewports.
+                int low=0,high=text.codePointCount(0,text.length());
+                while(low<high){int mid=(low+high+1)/2;if(WmFonts.measure(paint,text.substring(0,text.offsetByCodePoints(0,mid)))<=available)low=mid;else high=mid-1;}
+                bodyKeep=text.offsetByCodePoints(0,low);
+            }
+            bodyLine=WmFonts.prepare(paint,text.substring(0,bodyKeep));
+            if(mnemonic>=0&&mnemonic<bodyKeep){bodyUnderlineLeft=WmFonts.measure(paint,text.substring(0,mnemonic));bodyUnderlineRight=WmFonts.measure(paint,text.substring(0,mnemonic+1));}
+        }
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            int right=shortcut!=null&&shortcutReserve>0?shortcutReserve+5:commandRight;
+            if(commandRow&&(getPaddingLeft()!=COMMAND_LEFT||getPaddingTop()!=1||getPaddingRight()!=right))setPadding(COMMAND_LEFT,1,right,0);
+            super.onMeasure(widthSpec,heightSpec);
+            if(commandRow)prepareBody();
+        }
+        @Override protected void onDraw(Canvas canvas){
+            if(commandRow){
+                if(bodyLine!=null){
+                    int save=canvas.save();float x=getPaddingLeft(),baseline=getBaseline();
+                    canvas.clipRect(x,0,Math.max(x,getWidth()-getPaddingRight()),getHeight());bodyLine.draw(canvas,x,baseline);
+                    if(bodyDots!=null)bodyDots.draw(canvas,getWidth()-getPaddingRight()-bodyDots.width,baseline);
+                    if(mnemonic>=0&&mnemonic<bodyKeep){mnemonicPaint.setColor(getCurrentTextColor());canvas.drawRect(x+bodyUnderlineLeft,baseline+1,x+bodyUnderlineRight,baseline+1+WmMetrics.BORDER,mnemonicPaint);}
+                    canvas.restoreToCount(save);
+                }
+            }else super.onDraw(canvas);
+            if(icon!=null)canvas.drawBitmap(icon,null,iconBounds,null);
+            if(shortcutLine!=null&&commandRow){
+                float x=getWidth()-shortcutReserve,baseline=getBaseline();int save=canvas.save();
+                canvas.clipRect(Math.max(COMMAND_LEFT,x),0,getWidth()-COMMAND_ARROW-10,getHeight());shortcutLine.draw(canvas,x,baseline);
+                if(shortcutMnemonic>=0){mnemonicPaint.setColor(getCurrentTextColor());canvas.drawRect(x+shortcutUnderlineLeft,baseline+1,x+shortcutUnderlineRight,baseline+1+WmMetrics.BORDER,mnemonicPaint);}
+                canvas.restoreToCount(save);
+            }
+            if(commandRow)return;
+            android.text.Layout layout=getLayout();if(mnemonic<0||layout==null)return;
+            int line=layout.getLineForOffset(mnemonic),ellipsis=layout.getLineStart(line)+layout.getEllipsisStart(line);
+            if(layout.getEllipsisCount(line)>0&&mnemonic>=ellipsis&&mnemonic<ellipsis+layout.getEllipsisCount(line))return;
+            float x=getCompoundPaddingLeft()-getScrollX()+layout.getPrimaryHorizontal(mnemonic);
+            float end=getCompoundPaddingLeft()-getScrollX()+layout.getPrimaryHorizontal(mnemonic+1);
+            float y=getBaseline()-getScrollY()+1;
+            // shortcut: Android advances have no GDI tmOverhang; compare native italic fonts before extending this rule.
+            mnemonicPaint.setColor(getCurrentTextColor());int save=canvas.save();
+            canvas.clipRect(getCompoundPaddingLeft(),0,getWidth()-getCompoundPaddingRight(),getHeight());
+            canvas.drawRect(Math.min(x,end),y,Math.max(x,end),y+WmMetrics.BORDER,mnemonicPaint);canvas.restoreToCount(save);
+        }
+        @Override protected void drawableStateChanged(){super.drawableStateChanged();if(commandRow&&bodyColor!=getCurrentTextColor())prepareBody();if(shortcut!=null&&shortcutColor!=getCurrentTextColor())prepareShortcut();if(marks!=null)for(Mark mark:marks)mark.invalidate();}
     }
     private static final class Mark extends View {
         final Label label;final boolean arrow;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final Path mask=new Path();

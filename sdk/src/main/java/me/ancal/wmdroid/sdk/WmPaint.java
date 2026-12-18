@@ -25,6 +25,12 @@ public class WmPaint extends FrameLayout {
     private int bandLines,scale,phase,contentTop,contentHeight,visibleLines;
     private double stepMillis;
     private long readyAt,paintStartedAt;
+    private boolean waitCursor;
+    private long waitStartedAt;
+    private final Runnable spin=new Runnable(){public void run(){
+        if(!active||paintStarted||!waitCursor)return;
+        invalidate();postDelayed(this,WmWaitCursor.FRAME_MS);
+    }};
     private final Runnable advance=new Runnable(){public void run(){
         if(!active)return;
         if(!attached||getWindowToken()==null||!isShown()||getWindowVisibility()!=VISIBLE){cancel();return;}
@@ -56,8 +62,8 @@ public class WmPaint extends FrameLayout {
         super(context);this.delayAlreadyServed=delayAlreadyServed;this.role=role;
     }
     public static final class Options {
-        public boolean enabled=true,scan=true,repaint=false;public int delay=120,lines=64,scale=1000;
-        public static Options from(WmShell.State state){Options o=new Options();o.enabled=state.retro;o.scan=state.scan;o.repaint=state.repaint;o.delay=state.delay;o.lines=state.lines;o.scale=state.scale;return o;}
+        public boolean enabled=true,scan=true,repaint=false,wait=true;public int delay=120,lines=64,scale=1000;
+        public static Options from(WmShell.State state){Options o=new Options();o.enabled=state.retro;o.wait=state.waitCursor;o.scan=state.scan;o.repaint=state.repaint;o.delay=state.delay;o.lines=state.lines;o.scale=state.scale;return o;}
     }
     protected Options readOptions(){return Options.from(WmShell.state(getContext()));}
     private static int scaled(int millis,int scale){return Math.round(millis*scale/1000f);}
@@ -109,6 +115,8 @@ public class WmPaint extends FrameLayout {
         int delay=delayServed?0:scaled(Math.max(0,Math.min(1500,preferences.delay)),scale);
         // ponytail: synthetic menu calibration, replace ratios with physical-device timing when measured.
         if(role==Role.MENU)delay=Math.round(delay/4f);
+        // Tray popups (clock, volume) open at once on the device; only the paint remains.
+        if(role==Role.POPUP)delay=0;
         scan=preferences.scan;
         repaint=preferences.repaint;
         if(delay==0&&!scan&&!repaint){replayClient=null;return;}
@@ -118,12 +126,15 @@ public class WmPaint extends FrameLayout {
         bandLines=Math.max(8,Math.min(256,preferences.lines));
         stepMillis=16d*role.cost*scale/1000d;
         readyAt=SystemClock.uptimeMillis()+delay;
+        // The native busy wheel covers the load gap; it never extends that gap.
+        // Menus and tray popups are in-process on the device and never show the wheel.
+        waitCursor=preferences.wait&&delay>0&&role!=Role.MENU&&role!=Role.POPUP;waitStartedAt=SystemClock.uptimeMillis();
         contentTop=contentHeight=visibleLines=0;phase=0;blank=false;paintStarted=false;active=true;
         // A retained applet can reattach with unchanged bounds. Its old layout
         // is no longer valid, but an unchanged parent need not lay it out again.
         // Ensure onLayout resumes advance instead of leaving a zero-height clip.
         layoutReady=false;requestLayout();
-        invalidate();post(advance);
+        invalidate();post(advance);if(waitCursor)postDelayed(spin,WmWaitCursor.FRAME_MS);
     }
     private void measureContent(){
         if(replayClient!=null){clientBounds();contentTop=clientBounds.top;contentHeight=clientBounds.height();return;}
@@ -135,9 +146,9 @@ public class WmPaint extends FrameLayout {
         contentTop=Math.max(0,Math.min(getHeight(),first));
         contentHeight=Math.max(0,Math.min(getHeight(),last)-contentTop);
     }
-    private void finish(){removeCallbacks(advance);active=false;blank=false;replayClient=null;invalidate();}
+    private void finish(){removeCallbacks(advance);removeCallbacks(spin);active=false;blank=false;replayClient=null;invalidate();}
     public void cancel(){
-        removeCallbacks(advance);active=false;blank=false;blockedGesture=false;replayClient=null;
+        removeCallbacks(advance);removeCallbacks(spin);active=false;blank=false;blockedGesture=false;replayClient=null;
         invalidate();
     }
     @Override protected void onDetachedFromWindow(){attached=false;layoutReady=false;cancelForwardedGesture();cancel();super.onDetachedFromWindow();}
@@ -149,6 +160,9 @@ public class WmPaint extends FrameLayout {
     }
     @Override protected void dispatchDraw(Canvas canvas){
         if(!active){super.dispatchDraw(canvas);return;}
+        try{revealDraw(canvas);}finally{if(waitCursor&&!paintStarted)WmWaitCursor.draw(canvas,this,waitStartedAt);}
+    }
+    private void revealDraw(Canvas canvas){
         if(replayClient!=null){
             if(!validClient(replayClient)){cancel();super.dispatchDraw(canvas);return;}
             clientBounds();

@@ -43,7 +43,19 @@ public boolean onKeyUp(int key,KeyEvent event);
 public boolean dispatchKeyEvent(KeyEvent event);
 ```
 
-Use only for ordinary choice lists. All entries must be enabled without separators or submenus. Icon rows are invalid. selected is -1 or a valid index; live and close are required. Errors throw `IllegalArgumentException`. Navigation commits immediately through live without closing. Enter, Escape, and toggle call close. Escape does not restore the previous value. Touch uses the constructor callback. The caller manages popup and callback lifetime.
+Use only for ordinary choice lists. All entries must be enabled without separators or submenus. Icon rows and command-caption mode are invalid. selected is -1 or a valid index; live and close are required. Errors throw `IllegalArgumentException`. Navigation commits immediately through live without closing. Enter, Escape, and toggle call close. Escape does not restore the previous value. Touch uses the constructor callback. The caller manages popup and callback lifetime.
+
+## useCommandCaptions
+
+```java
+public void useCommandCaptions();
+```
+
+Enables command caption parsing and normal popup geometry on the main thread. Use for directly hosted command menus, including checked year/month/week commands. Repeated calls are allowed. An existing choice-keyboard configuration throws `IllegalStateException` before changing the menu.
+
+Normal text rows use `floor(4*CY/3)+1` logical pixels, with `CY=max(1,ceil(descent-ascent))` from the current primary Android font. Text starts at row top+1. Icon rows retain their 36-pixel profile. Caption parsing, TAB columns, fitting, and clipping follow [WmCommandMenu](/en/api/wmcommandmenu/).
+
+Read `menuWidth()` and `menuHeight()` after enabling the profile. Recalculate the owner's viewport after restyling. This method does not install command keyboard handling or manage a popup; use WmCommandMenu for its keyboard and nested-menu behavior. Touch callbacks still receive entry indices.
 
 ## choiceDropdownHeight
 
@@ -85,3 +97,5 @@ public void setEnabled(boolean enabled);
 ```
 
 Updates row fonts, colors, and measured width. Choice lists preserve fractional-row scroll position when font height changes. Detachment clears owner binding, touch capture, and character-search state.
+
+Directly constructed radio and choice rows keep literal labels, including `&`, until useCommandCaptions is called. [WmCommandMenu](/en/api/wmcommandmenu/) enables that profile automatically. Android font metrics substitute for GDI metrics; identical native font pixels remain unverified.

@@ -15,10 +15,11 @@ import java.util.GregorianCalendar;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/** Shared non-platform month dropdown. Caller places and dismisses it.
+/** Shared non-platform date dropdown. Caller places and dismisses it; nested
+ * month commands use the enclosing window popup layer or nearest FrameLayout.
  * Font-derived client extent uses the native logical192DPI formula.
  */
-public final class WmCalendarPicker extends LinearLayout implements WmControls.RestyleListener,WmControls.BackHandler {
+public final class WmCalendarPicker extends LinearLayout implements WmControls.RestyleListener,WmControls.BackHandler,WmControls.LanguageListener {
     public interface OnDateListener {void choose(int year,int month,int day);}
     private final GregorianCalendar displayed=new GregorianCalendar(TimeZone.getTimeZone("UTC"),Locale.US);
     private final WmDateTimeField.Value minimum,maximum;
@@ -58,9 +59,18 @@ public final class WmCalendarPicker extends LinearLayout implements WmControls.R
         if(id==WmCalendarHeader.YEAR_PICKER){yearEditor();return;}
         clearChoices();choicesId=id;final int generation=choiceGeneration;
         String[] labels=java.util.Arrays.copyOf(new DateFormatSymbols(locale).getMonths(),12);
-        WmRadioMenu menu=new WmRadioMenu(getContext(),font,labels,displayed.get(Calendar.MONTH),"",selection,index->{
+        choices=new WmCommandMenu(getContext(),header,font,labels,displayed.get(Calendar.MONTH),selection,index->{
             if(generation!=choiceGeneration)return;clearChoices();change(Calendar.MONTH,index);
-        });choices=new WmScrollView(getContext(),menu);body.addView(choices,new FrameLayout.LayoutParams(-1,-1));
+        },()->{if(generation==choiceGeneration)choices=null;});attachMonthMenu();
+    }
+    private void attachMonthMenu(){
+        if(!(choices instanceof WmCommandMenu)||choices.getParent()!=null||getWindowToken()==null)return;
+        FrameLayout host=null;
+        for(android.view.ViewParent parent=getParent();parent instanceof View;parent=parent.getParent()){
+            if(parent instanceof WmWindow){host=((WmWindow)parent).popupLayer();break;}
+            if(host==null&&parent instanceof FrameLayout)host=(FrameLayout)parent;
+        }
+        if(host!=null)host.addView(choices,new FrameLayout.LayoutParams(-1,-1));
     }
     private void clamp(){int y=displayed.get(Calendar.YEAR),m=displayed.get(Calendar.MONTH)+1,d=displayed.get(Calendar.DAY_OF_MONTH);WmDateTimeField.Value edge=WmMonthCalendar.compareDate(y,m,d,minimum)<0?minimum:WmMonthCalendar.compareDate(y,m,d,maximum)>0?maximum:null;if(edge!=null)displayed.set(edge.year,edge.month-1,edge.day,12,0,0);}
     private void change(int field,int value){long previous=displayed.getTimeInMillis();int day=displayed.get(Calendar.DAY_OF_MONTH);displayed.set(Calendar.DAY_OF_MONTH,1);displayed.set(field,value);displayed.set(Calendar.DAY_OF_MONTH,Math.min(day,displayed.getActualMaximum(Calendar.DAY_OF_MONTH)));clamp();refresh();notifyDateChanged(previous);}
@@ -85,7 +95,7 @@ public final class WmCalendarPicker extends LinearLayout implements WmControls.R
         FrameLayout.LayoutParams fit=new FrameLayout.LayoutParams(bounds.width(),bounds.height());fit.leftMargin=bounds.left;fit.topMargin=bounds.top;choices.setLayoutParams(fit);
     }
     // Package owner may suspend nested focus before moving this popup between layers.
-    void clearChoices(){choiceGeneration++;if(choices!=null&&choices.getParent() instanceof ViewGroup)((ViewGroup)choices.getParent()).removeView(choices);choices=null;}
+    void clearChoices(){choiceGeneration++;View old=choices;choices=null;if(old instanceof WmCommandMenu)((WmCommandMenu)old).dismiss();else if(old!=null&&old.getParent() instanceof ViewGroup)((ViewGroup)old.getParent()).removeView(old);}
     /** Native inline editor commits on exit, including ESC/Back; month menu dismisses. */
     public boolean back(){if(choices==null)return false;if(choices instanceof WmMonthYearEditor)((WmMonthYearEditor)choices).finish();else clearChoices();return true;}
     /** DOWN outside the inline year editor commits it and consumes through
@@ -111,7 +121,7 @@ public final class WmCalendarPicker extends LinearLayout implements WmControls.R
     public Bundle saveInteractionState(){
         String choice="none",text="";int scroll=0,start=0,end=0;
         if(choices instanceof WmMonthYearEditor){choice="year";android.widget.EditText input=((WmMonthYearEditor)choices).input();text=input.getText().toString();start=Math.max(0,Math.min(input.getSelectionStart(),text.length()));end=Math.max(0,Math.min(input.getSelectionEnd(),text.length()));}
-        else if(choices instanceof WmScrollView){choice="month";scroll=((WmScrollView)choices).getRequestedScrollPosition();}
+        else if(choices instanceof WmCommandMenu){choice="month";scroll=((WmCommandMenu)choices).rootScroll().getRequestedScrollPosition();}
         Bundle state=new Bundle();state.putInt("schema",1);state.putString("choice",choice);state.putInt("scroll",scroll);state.putString("text",text);state.putInt("start",start);state.putInt("end",end);return state;
     }
     /** Pending year text may be empty or out of range; validation never commits it. */
@@ -125,7 +135,7 @@ public final class WmCalendarPicker extends LinearLayout implements WmControls.R
     public void restoreInteractionState(Bundle state){
         validateInteractionState(state);String choice=state.getString("choice");swallowedYearTouch=false;yearTouchTarget=null;
         if("none".equals(choice))clearChoices();
-        else if("month".equals(choice)){choices(WmCalendarHeader.MONTH_PICKER);((WmScrollView)choices).scrollToPosition(state.getInt("scroll"));}
+        else if("month".equals(choice)){choices(WmCalendarHeader.MONTH_PICKER);((WmCommandMenu)choices).rootScroll().scrollToPosition(state.getInt("scroll"));}
         else{yearEditor();android.widget.EditText input=((WmMonthYearEditor)choices).input();input.setText(state.getString("text"));input.setSelection(state.getInt("start"),state.getInt("end"));}
     }
     /** MCN_SELCHANGE-style heading/edit updates; day confirmation still uses constructor listener. */
@@ -136,6 +146,17 @@ public final class WmCalendarPicker extends LinearLayout implements WmControls.R
     public void setFirstDayOfWeek(int day){month.setFirstDayOfWeek(day);}
     public void setWeekNumbersVisible(boolean visible){month.setWeekNumbersVisible(visible);}
     public int[] date(){return new int[]{displayed.get(Calendar.YEAR),displayed.get(Calendar.MONTH)+1,displayed.get(Calendar.DAY_OF_MONTH)};}
-    public void setLocale(Locale locale){if(locale==null)throw new IllegalArgumentException("locale required");this.locale=locale;header.setLocale(locale);month.setLocale(locale);if(choices instanceof WmMonthYearEditor){((WmMonthYearEditor)choices).setLocale(locale);positionYearEditor();}else if(choices!=null){int scroll=((WmScrollView)choices).getRequestedScrollPosition();choices(choicesId);((WmScrollView)choices).scrollToPosition(scroll);}}
+    public void setLocale(Locale locale){if(locale==null)throw new IllegalArgumentException("locale required");this.locale=locale;header.setLocale(locale);month.setLocale(locale);if(choices instanceof WmMonthYearEditor){((WmMonthYearEditor)choices).setLocale(locale);positionYearEditor();}else if(choices instanceof WmCommandMenu){int scroll=((WmCommandMenu)choices).rootScroll().getRequestedScrollPosition();choices(choicesId);((WmCommandMenu)choices).rootScroll().scrollToPosition(scroll);}}
+    @Override public void onWmLanguageChanged(String language){Locale next=WmStrings.locale(WmStrings.language(getContext(),language));if(!next.equals(locale))setLocale(next);}
     @Override public void onWmRestyle(Typeface regular,Typeface bold,int selection,int tabColor){font=regular;this.selection=selection;header.onWmRestyle(regular,bold,selection,tabColor);month.onWmRestyle(regular,bold,selection,tabColor);if(choices!=null)WmControls.restyleTree(choices,regular,bold,selection,tabColor);positionYearEditor();}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();attachMonthMenu();}
+    @Override protected void onDetachedFromWindow(){
+        final View old=choices;boolean ancestor=false;
+        for(android.view.ViewParent parent=getParent();parent!=null;parent=parent.getParent())if(old!=null&&parent==old.getParent()){ancestor=true;break;}
+        if(old instanceof WmCommandMenu&&ancestor&&getHandler()!=null){
+            // Do not mutate an ancestor's child array during Android's detach traversal.
+            choiceGeneration++;choices=null;getHandler().post(()->{((WmCommandMenu)old).dismiss();if(old.getParent() instanceof ViewGroup)((ViewGroup)old.getParent()).removeView(old);});
+        }else clearChoices();
+        super.onDetachedFromWindow();
+    }
 }

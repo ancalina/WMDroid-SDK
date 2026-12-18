@@ -36,6 +36,14 @@ public Drawable softButton(View cell);
 
 Pass a command-bar button View. A title bar throws `IllegalStateException`. The returned Drawable highlights only enabled pressed or selected states. It uses the cell's parent width and position to draw the matching command-bar region. Use it as that bar's cell background. The Drawable retains the cell and bar references. An inactive background draws nothing; keep the bar background underneath. Highlighting is clipped to a 180-logical-pixel key at the left or right edge, chosen by the cell position.
 
+## extensionRow
+
+```java
+public Bitmap extensionRow(int width);
+```
+
+Returns the last row of the softkey bar at `width` logical pixels. Rows 24 to 51 are one flat band, so repeating this row continues the bar downward. A title-mode WmBar throws `IllegalStateException`.
+
 ## titleButton
 
 ```java

@@ -32,7 +32,7 @@ public interface Listener {void open(String key);}
 public WmSettingsView(Context context,Typeface font,String language,int selection,int face,Category[] categories,Runnable onTab,Listener open)
 ```
 
-categories는 non-null, 최소 한 개, null 항목 없음, 전역 key 중복 없음. onTab/open은 필수. 위반은 IllegalArgumentException. 아이콘 클릭은 open(key). 페이지 변경은 onTab 후 부착된 페이지 replay. 모든 페이지를 처음부터 생성한다. 아이콘 64px, 가로 간격 150px, 최소 행 높이 136px; 글꼴이 크면 행 높이 확장. 화면 폭에 따라 열 수 변경, 아이콘은 현재 표시 캡션을 WM 소문자 대응표로 UTF-16 비교해 정렬합니다. 새 캡션의 비교 길이는 최대260 UTF-16 코드 단위이며 동률은 기존 항목 앞에 삽입합니다. Item[] 순서를 그대로 유지하지 않으며 언어 변경 후 번역 캡션으로 다시 정렬합니다. [삽입 비교, NUL 규칙](/ko/api/wmiconorder/)을 확인하세요.
+categories는 non-null, 최소 한 개, null 항목 없음, 전역 key 중복 없음. onTab/open은 필수. 위반은 IllegalArgumentException. 아이콘 클릭은 open(key). 페이지 변경은 onTab 후 부착된 페이지 replay. 모든 페이지를 처음부터 생성한다. 아이콘 64px, 최소 칸 너비 150px, 최소 행 높이 136px; 글꼴이 크면 행 높이 확장. 사용 가능한 폭에 따라 열 수를 정하고 남은 폭은 각 열에 나눠 적용합니다. 마지막 행의 빈 칸도 같은 폭을 차지합니다. 아이콘은 현재 표시 캡션을 WM 소문자 대응표로 UTF-16 비교해 정렬합니다. 새 캡션의 비교 길이는 최대260 UTF-16 코드 단위이며 동률은 기존 항목 앞에 삽입합니다. Item[] 순서를 그대로 유지하지 않으며 언어 변경 후 번역 캡션으로 다시 정렬합니다. [삽입 비교, NUL 규칙](/ko/api/wmiconorder/)을 확인하세요.
 
 ## 페이지 접근, 선택
 

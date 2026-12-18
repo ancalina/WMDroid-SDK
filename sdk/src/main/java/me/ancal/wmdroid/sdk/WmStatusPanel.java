@@ -54,7 +54,7 @@ public class WmStatusPanel extends LinearLayout implements WmControls.RestyleLis
             speaker=new ImageView(context);speaker.setImageDrawable(WmIcons.load(context,"volume_system"));speaker.setColorFilter(Color.BLACK);place(form,speaker,20,9,32,32);
             phone=new ImageView(context);phone.setImageDrawable(WmIcons.load(context,"volume_ring"));phone.setColorFilter(Color.BLACK);place(form,phone,90,9,32,32);
             String[] names={host.text("설정"),host.text("진동"),host.text("해제")};int[] values={AudioManager.RINGER_MODE_NORMAL,AudioManager.RINGER_MODE_VIBRATE,AudioManager.RINGER_MODE_SILENT};
-            for(int i=0;i<3;i++){final int value=values[i];TextView choice=label(names[i]);choice.setCompoundDrawablePadding(10);choice.setFocusableInTouchMode(true);choice.setOnTouchListener((v,event)->{if(event.getActionMasked()==MotionEvent.ACTION_DOWN)v.requestFocus();return false;});choice.setOnClickListener(v->{v.requestFocus();ringer(value);});modes.add(choice);place(form,choice,14,228+i*35,126,35);}
+            for(int i=0;i<3;i++){final int value=values[i];TextView choice=label(names[i]);choice.setCompoundDrawablePadding(10);choice.setFocusable(true);choice.setOnTouchListener((v,event)->{if(event.getActionMasked()==MotionEvent.ACTION_DOWN)v.requestFocus();return false;});choice.setOnClickListener(v->{v.requestFocus();ringer(value);});modes.add(choice);place(form,choice,14,228+i*35,126,35);}
             addView(form,new LayoutParams(-1,333));
         }else if(kind==0){
             FrameLayout managerRow=new FrameLayout(context);TextView manager=link(host.text("무선 전송 관리자"),()->host.launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS)));

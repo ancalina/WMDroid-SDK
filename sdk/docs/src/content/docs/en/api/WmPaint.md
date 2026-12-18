@@ -48,7 +48,7 @@ public static Options from(WmShell.State state);
 
 `enabled` enables the effect. `scan` reveals from top to bottom. `repaint` adds one blank interval after completion. Defaults: delay 120 ms, lines 64 logical pixels, scale 1000. Scale 1000 means 1×. `Options.from(state)` copies current settings into new Options.
 
-Execution clamps raw delay to 0–1500 ms, lines to 8–256, and scale to 250–4000. The initial wait is `round(clamp(delay,0,1500)*clamp(scale,250,4000)/1000)` ms, at most 6000 ms. delayServed makes it 0. Each band's base interval is 16 ms. Role multipliers: MENU 0.5, POPUP 1, FORM 1.25, GRID 1.5, CALENDAR 1.75. The band interval uses both role and scale. MENU uses one quarter of the initial delay. Repaint applies scale to a 60 ms wait and a 40 ms blank interval.
+Execution clamps raw delay to 0–1500 ms, lines to 8–256, and scale to 250–4000. The initial wait is `round(clamp(delay,0,1500)*clamp(scale,250,4000)/1000)` ms, at most 6000 ms. delayServed makes it 0. Each band's base interval is 16 ms. Role multipliers: MENU 0.5, POPUP 1, FORM 1.25, GRID 1.5, CALENDAR 1.75. The band interval uses both role and scale. MENU uses one quarter of the initial delay; POPUP has none. MENU and POPUP never show the wait cursor. Repaint applies scale to a 60 ms wait and a 40 ms blank interval.
 
 ## replay
 

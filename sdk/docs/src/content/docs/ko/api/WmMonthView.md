@@ -165,13 +165,13 @@ public void setDayFlags(int year,int month,int day,int value);
 public void setLunarCalendar(WmLunarCalendar calendar);
 ```
 
-기본 null이면 음력 캡션이 없다. non-null은 Gregorian 42칸 위에 캡션을 추가하며 null은 지운다. [WmLunarCalendar](/ko/api/wmlunarcalendar/)를 worker에서 로딩한 뒤 UI 스레드에서 setter를 호출한다. setter는 팩 I/O를 수행하지 않는다. 불변 converter를 보관하며 SDK는 원본 연도표를 포함하지 않는다.
+기본 null이면 음력 캡션이 없다. non-null은 Gregorian 42칸 위에 캡션을 추가하고 일정 표시를 숨긴다. null은 캡션을 지우고 저장된 일정 표시를 복원한다. [WmLunarCalendar](/ko/api/wmlunarcalendar/)를 worker에서 로딩한 뒤 UI 스레드에서 setter를 호출한다. setter는 팩 I/O를 수행하지 않는다. 불변 converter를 보관하며 SDK는 원본 연도표를 포함하지 않는다.
 
-Gregorian 날짜, 장식, 날짜/주 hit target은 바꾸지 않는다. 앞뒤 달을 포함해 행 우선 순서로 캡션을 계산한다. 첫 칸의 변환 실패는 모든 캡션을 생략한다. 이후 실패는 앞 캡션을 유지하고 나머지 칸을 중단한다.
+Gregorian 날짜, 저장된 일정 표시 플래그, 날짜/주 hit target은 바꾸지 않는다. 앞뒤 달을 포함해 행 우선 순서로 캡션을 계산한다. 첫 칸의 변환 실패는 모든 캡션을 생략한다. 이후 실패는 앞 캡션을 유지하고 나머지 칸을 중단한다.
 
 converter나 셀 날짜가 바뀌면 캡션 문자열을 캐시한다. geometry 갱신 시 너비, 글꼴 지표를 캐시한다. 그리기 중 날짜를 변환하지 않는다. restyle은 제공된 regular font를 갱신하며 locale 변경은 팩 캡션을 번역하지 않는다.
 
-제공된 regular font를 논리 24픽셀로 사용하고 Android 글꼴 지표를 적용한다. 눌린 칸, 오늘 pulse를 포함한 모든 상태에서 검정색이다. 측정한 텍스트 오른쪽 끝은 셀 오른쪽에서 논리 4픽셀, 아래 끝은 셀 아래에서 2픽셀 떨어진다. 너비, 높이는 올림한다. 말줄임표는 넣지 않는다. clip의 왼쪽/위는 계산한 텍스트 x/y이고 오른쪽/아래는 원래 셀 경계다. 긴 캡션은 셀 왼쪽 밖으로 확장될 수 있다. 날짜 숫자, 장식, grid, pulse 뒤에 그린다.
+제공된 regular font를 논리 24픽셀로 사용하고 Android 글꼴 지표를 적용한다. 눌린 칸, 오늘 pulse를 포함한 모든 상태에서 검정색이다. 측정한 텍스트 오른쪽 끝은 셀 오른쪽에서 논리 4픽셀, 아래 끝은 셀 아래에서 2픽셀 떨어진다. 너비, 높이는 올림한다. 말줄임표는 넣지 않는다. clip의 왼쪽/위는 계산한 텍스트 x/y이고 오른쪽/아래는 원래 셀 경계다. 긴 캡션은 셀 왼쪽 밖으로 확장될 수 있다. 셀 배경, 날짜 숫자, grid, pulse 뒤에 그린다.
 
 간격은 SDK의 논리 192-DPI border metric을 사용한다. 원본 음력 paint DC의 inherited font는 아직 식별되지 않았다. regular font와 Android 래스터화는 adaptation이며 GDI 픽셀 동등성을 주장하지 않는다. SDK의 API14 기준에서 사용하며 Calendar provider 쓰기는 필요하지 않다.
 

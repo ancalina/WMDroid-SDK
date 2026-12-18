@@ -57,7 +57,7 @@ public final class WmYearChooser extends WmDialog implements WmControls.RestyleL
         LinearLayout commands=new LinearLayout(context);commands.setOrientation(HORIZONTAL);
         ok=WmControls.text(context,font,"");WmControls.button(ok,selection);ok.setOnClickListener(view->submit());commands.addView(ok,new LayoutParams(0,44,1));
         cancel=WmControls.text(context,font,"");WmControls.button(cancel,selection);cancel.setOnClickListener(view->cancel());commands.addView(cancel,new LayoutParams(0,44,1));
-        addView(commands,new LayoutParams(-1,44));setCancelButton(cancel);ok.setFocusableInTouchMode(true);cancel.setFocusableInTouchMode(true);updateLabels();yearInput.requestFocus();yearInput.selectAll();
+        addView(commands,new LayoutParams(-1,44));setCancelButton(cancel);ok.setFocusable(true);cancel.setFocusable(true);updateLabels();yearInput.requestFocus();yearInput.selectAll();
         yearInput.setOnEditorActionListener((view,action,event)->{
             if(action==EditorInfo.IME_ACTION_DONE||event!=null&&WmControls.isEnterKey(event.getKeyCode())&&event.getAction()==KeyEvent.ACTION_DOWN){submit();return true;}return false;
         });

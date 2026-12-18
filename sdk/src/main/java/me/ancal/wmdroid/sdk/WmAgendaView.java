@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.io.IOException;
 import java.util.IdentityHashMap;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -123,9 +124,9 @@ public final class WmAgendaView extends LinearLayout implements WmControls.Resty
         super(context);if(font==null||locale==null)throw new IllegalArgumentException("font and locale required");
         this.font=font;this.locale=locale;updateCaptions(WmStrings.language(getContext(),android.os.Build.VERSION.SDK_INT>=21?Modern.tag(locale):locale.toString().replace('_','-')));hour24=android.text.format.DateFormat.is24HourFormat(context);
         Calendar now=Calendar.getInstance();day.clear();day.set(now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH),12,0,0);day.setLenient(false);
-        setOrientation(VERTICAL);setBackgroundColor(Color.WHITE);measureFont();
+        setOrientation(VERTICAL);measureFont();
         strip=new Strip(context);allDayRows=new Rows(context,true);timedRows=new Rows(context,false);
-        allDayScroll=new WmScrollView(context,allDayRows,1,face);timedScroll=new WmScrollView(context,timedRows,rowHeight,face);
+        allDayScroll=new WmScrollView(context,allDayRows,1,face);timedScroll=new WmScrollView(context,timedRows,rowHeight,face);paintBody();
         addView(strip,new LayoutParams(-1,STRIP_HEIGHT));addView(allDayScroll,new LayoutParams(-1,0));addView(timedScroll,new LayoutParams(-1,0,1));updateGeometry();
     }
     public void setOnEventListener(OnEventListener listener){this.listener=listener;}
@@ -184,9 +185,11 @@ public final class WmAgendaView extends LinearLayout implements WmControls.Resty
     }
     public void set24Hour(boolean enabled){hour24=enabled;cancelGestures();strip.invalidate();}
     public void setColors(int selection){
-        cancelGestures();this.selection=selection;face=WmPalette.face(selection);allDayScroll.setBackgroundColor(face);
+        cancelGestures();this.selection=selection;face=WmPalette.face(selection);allDayScroll.setBackgroundColor(face);paintBody();
         WmControls.restyleTree(allDayScroll,font,font,selection,face);WmControls.restyleTree(timedScroll,font,font,selection,face);invalidateViews();
     }
+    // WM6.1 capture: timed body fades white to the toolbar face left to right.
+    private void paintBody(){setBackgroundDrawable(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{Color.WHITE,face}));}
     public int getRowHeight(){return rowHeight;}
     public int getAllDayRowHeight(){return allDaySpacing;}
     public int getAllDayViewportHeight(){return allDayEvents.isEmpty()?0:Math.min(6,allDayEvents.size())*allDaySpacing+2;}
@@ -328,11 +331,11 @@ public final class WmAgendaView extends LinearLayout implements WmControls.Resty
         @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){cancelGesture();}
         @Override protected void onDraw(Canvas canvas){
             long now=System.currentTimeMillis();
-            font();Paint.FontMetrics metrics=paint.getFontMetrics();paint.setColor(allDay?face:Color.WHITE);canvas.drawRect(0,0,getWidth(),getHeight(),paint);
+            font();Paint.FontMetrics metrics=paint.getFontMetrics();if(allDay){paint.setColor(face);canvas.drawRect(0,0,getWidth(),getHeight(),paint);}
             List<Event> values=records();Rect clip=new Rect();canvas.getClipBounds(clip);int spacing=spacing(),first=Math.max(0,clip.top/spacing),last=Math.min(values.size(),(clip.bottom+spacing-1)/spacing);
             for(int index=first;index<last;index++){
                 Event event=values.get(index);int top=index*spacing;boolean active=event==selected||event==downEvent,past=event.isPast(now);
-                paint.setColor(active?selection:allDay?face:Color.WHITE);canvas.drawRect(0,top,getWidth(),top+spacing,paint);
+                if(active||allDay){paint.setColor(active?selection:face);canvas.drawRect(0,top,getWidth(),top+spacing,paint);}
                 // caldll2914A64→291C360: selected text overrides elapsed BTNSHADOW.
                 paint.setColor(active?Color.WHITE:!allDay&&past?WmControls.SHADOW:Color.BLACK);
                 int saved=canvas.save();canvas.clipRect(0,top,getWidth(),top+spacing);
@@ -350,11 +353,11 @@ public final class WmAgendaView extends LinearLayout implements WmControls.Resty
                     float x=4+WmFonts.measure(paint,time)+5;if(!event.location.isEmpty())WmFonts.draw(canvas,fit("("+event.location+")",right-x),x,top+measuredLine+2-metrics.ascent,paint);
                     canvas.restoreToCount(textClip);
                 }
-                canvas.restoreToCount(saved);paint.setColor(0xffc0c0c0);canvas.drawRect(0,top+spacing-(allDay?2:1),getWidth(),top+spacing,paint);
+                canvas.restoreToCount(saved);paint.setColor(allDay?0xffc0c0c0:WmControls.SHADOW);canvas.drawRect(0,top+spacing-(allDay?2:WmMetrics.BORDER),getWidth(),top+spacing,paint);
             }
             if(!allDay&&values.isEmpty()){
                 paint.setColor(Color.BLACK);WmFonts.draw(canvas,fit(emptyCaption,getWidth()-8),4,2-metrics.ascent,paint);
-                paint.setColor(0xffc0c0c0);canvas.drawRect(0,rowHeight-1,getWidth(),rowHeight,paint);
+                paint.setColor(WmControls.SHADOW);canvas.drawRect(0,rowHeight-WmMetrics.BORDER,getWidth(),rowHeight,paint);
             }
         }
         private Event hit(float x,float y){if(x<0||x>=getWidth()||y<0||y>=getHeight())return null;int index=(int)y/spacing();return index<records().size()?records().get(index):null;}
@@ -391,7 +394,7 @@ public final class WmAgendaView extends LinearLayout implements WmControls.Resty
         Strip(Context context){super(context);setSoundEffectsEnabled(false);}
         @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){updateStripTarget();if(stripPositionPending&&w>0){stripOffset=stripTarget;stripPositionPending=false;}}
         @Override protected void onDraw(Canvas canvas){
-            updateStripTarget();font();paint.setTextSize(STRIP_FONT);paint.setColor(Color.WHITE);canvas.drawRect(0,0,getWidth(),getHeight(),paint);int saved=canvas.save();canvas.clipRect(0,0,getWidth(),STRIP_HEIGHT);canvas.translate(-getStripOffset(),0);
+            updateStripTarget();font();paint.setTextSize(STRIP_FONT);paint.setColor(Color.WHITE);canvas.drawRect(0,0,getWidth(),getHeight(),paint);paint.setColor(Color.BLACK);canvas.drawRect(0,0,getWidth(),WmMetrics.BORDER,paint);int saved=canvas.save();canvas.clipRect(0,0,getWidth(),STRIP_HEIGHT);canvas.translate(-getStripOffset(),0);
             if(!allDayEvents.isEmpty()){paint.setColor(busyColor(allDayEvents.get(allDayEvents.size()-1)));canvas.drawRect(0,0,getStripBackingWidth(),4,paint);}
             for(Event event:timedEvents){paint.setColor(busyColor(event));canvas.drawRect(busyBounds(event),paint);}
             if(selected!=null&&!selected.allDay&&timedRows.hasFocus()){Rect box=busyBounds(selected);if(box!=null){bracket(canvas,box,hasConflict(selected)?Color.RED:selection,4);Rect inner=new Rect(box);if(inner.width()<8){inner.left+=inner.width()/2;inner.right=inner.left+1;}else{inner.left+=4;inner.right-=4;}inner.top+=2;inner.bottom-=2;bracket(canvas,inner,Color.WHITE,2);}}

@@ -65,7 +65,7 @@ public final class WmMessageBox extends FrameLayout implements WmControls.BackHa
         this.caption=WmControls.text(context,font,"");this.caption.setTextColor(Color.WHITE);this.caption.setSingleLine(true);this.caption.setPadding(8,0,4,0);
         int captionHeight=answer==null?WmMetrics.BAR:44;
         title.addView(this.caption,new LinearLayout.LayoutParams(0,captionHeight,1));
-        ok=new ImageView(context);ok.setScaleType(ImageView.ScaleType.FIT_CENTER);ok.setFocusableInTouchMode(true);ok.setSoundEffectsEnabled(false);ok.setOnClickListener(v->acknowledge());
+        ok=new ImageView(context);ok.setScaleType(ImageView.ScaleType.FIT_CENTER);ok.setFocusable(true);ok.setSoundEffectsEnabled(false);ok.setOnClickListener(v->acknowledge());
         title.addView(ok,new LinearLayout.LayoutParams(WmTitleBar.CLOSE_WIDTH,captionHeight));panel.addView(title,new LinearLayout.LayoutParams(-1,captionHeight));
         if(answer!=null){View separator=new View(context);separator.setBackgroundColor(Color.BLACK);panel.addView(separator,new LinearLayout.LayoutParams(-1,2));}
         // GWES45C7C adds scaleY(10) at both v108 and the final MB_OK template.
@@ -81,7 +81,8 @@ public final class WmMessageBox extends FrameLayout implements WmControls.BackHa
             ok.setVisibility(GONE);ok.setFocusable(false);ok.setOnClickListener(null);
             LinearLayout commands=new LinearLayout(context);commands.setGravity(Gravity.LEFT);commands.setPadding(16,0,0,22);
             yes=WmControls.text(context,font,"");no=WmControls.text(context,font,"");
-            for(TextView button:new TextView[]{yes,no}){WmControls.button(button,accent);button.setFocusableInTouchMode(true);}
+            // A stylus tap acts at once; touch-mode focus would spend the first tap on focus.
+            for(TextView button:new TextView[]{yes,no}){WmControls.button(button,accent);button.setFocusable(true);}
             yes.setOnClickListener(v->choose(0));no.setOnClickListener(v->choose(1));
             LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(112,56);first.rightMargin=14;commands.addView(yes,first);commands.addView(no,new LinearLayout.LayoutParams(112,56));panel.addView(commands,new LinearLayout.LayoutParams(-1,-2));
             ((WmDialog)panel).setDefaultButton(defaultYes?yes:no);((WmDialog)panel).setCancelButton(no);

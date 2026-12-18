@@ -54,6 +54,7 @@ public final class WmFonts {
     }
     private static final Map<String,Typeface> CACHE=new ConcurrentHashMap<>();
     private static final Map<Typeface,Pair> PAIRS=java.util.Collections.synchronizedMap(new WeakHashMap<Typeface,Pair>());
+    private static final Map<Typeface,int[]> METRICS=java.util.Collections.synchronizedMap(new WeakHashMap<Typeface,int[]>());
     private static final Map<TextView,Adapter> ADAPTERS=new WeakHashMap<>();
     // Exact original tahoma.ttf cmap, SHA f515a9bc…; not just ASCII.
     private static final int[] TAHOMA={0x20,0x7e,0xa0,0x17f,0x192,0x192,0x1fa,0x1ff,0x2c6,0x2c7,0x2c9,0x2c9,0x2d8,0x2dd,0x37e,0x37e,0x384,0x38a,0x38c,0x38c,0x38e,0x3a1,0x3a3,0x3ce,0x401,0x40c,0x40e,0x44f,0x451,0x45c,0x45e,0x45f,0x490,0x491,0x1e80,0x1e85,0x1ef2,0x1ef3,0x2013,0x2015,0x2017,0x201e,0x2020,0x2022,0x2026,0x2026,0x2030,0x2030,0x2032,0x2033,0x2039,0x203a,0x203c,0x203c,0x203e,0x203e,0x2044,0x2044,0x207f,0x207f,0x20a3,0x20a4,0x20a7,0x20a7,0x20ac,0x20ac,0x2105,0x2105,0x2113,0x2113,0x2116,0x2116,0x2122,0x2122,0x2126,0x2126,0x212e,0x212e,0x215b,0x215e,0x2202,0x2202,0x2206,0x2206,0x220f,0x220f,0x2211,0x2212,0x2215,0x2215,0x2219,0x221a,0x221e,0x221e,0x222b,0x222b,0x2248,0x2248,0x2260,0x2260,0x2264,0x2265,0x25a1,0x25a1,0x25aa,0x25ab,0x25ca,0x25ca,0x25cf,0x25cf,0x25e6,0x25e6,0xf001,0xf002,0xf004,0xf005,0xfb01,0xfb02};
@@ -89,6 +90,8 @@ public final class WmFonts {
         synchronized(WmFonts.class){
         cached=CACHE.get(key);if(cached!=null)return cached;
         try {
+            Typeface bundled=bundledDefault(c,source,hybrid,heavy);
+            if(bundled!=null){CACHE.put(key,bundled);return bundled;}
             File file=WmFontFile.isSource(source)?WmFontFile.resolve(c,source):assetFont(c,source);
             String resolvedSource=source;
             if(file==null&&!WmFontFile.isSource(source)&&!DEFAULT_SOURCE.equals(source)){resolvedSource=DEFAULT_SOURCE;file=assetFont(c,resolvedSource);}
@@ -100,8 +103,54 @@ public final class WmFonts {
         } catch(java.io.IOException failure){if(WmFontFile.isSource(source))throw new IllegalArgumentException("Cannot load selected font",failure);Typeface fallback=heavy?Typeface.DEFAULT_BOLD:Typeface.DEFAULT;CACHE.put(key,fallback);return fallback;}
         }
     }
+    private static Typeface bundledDefault(Context context,String source,boolean hybrid,boolean heavy)throws java.io.IOException {
+        if(!DEFAULT_SOURCE.equals(source))return null;
+        Context app=context.getApplicationContext();if(app==null)app=context;
+        WmResourcePack pack=WmResources.prepare(app);
+        if(pack!=null&&pack.ids().contains("assets/"+source))return null;
+        if(hybrid){
+            try(InputStream latin=WmResources.openAsset(app,heavy?LATIN_BOLD:LATIN)){return null;}
+            catch(java.io.FileNotFoundException absent){}
+            catch(java.io.IOException unavailable){return null;}
+        }
+        android.content.res.AssetManager assets=app.getAssets();
+        // AssetInputStream reports exact remaining length; generic streams do not.
+        try(InputStream input=assets.open(source)){
+            if(!(input instanceof android.content.res.AssetManager.AssetInputStream))return null;
+            WmFontFile.validate(new java.io.DataInputStream(new java.io.BufferedInputStream(input,4096)),input.available());
+        }catch(java.io.IOException unavailable){return null;}
+        try{return Typeface.createFromAsset(assets,source);}
+        catch(RuntimeException invalid){return null;}
+    }
     private static File assetFont(Context c,String source){try{File file=WmResources.assetFile(c,source,WmFontFile.MAX_BYTES);WmFontFile.validate(file);return file;}catch(java.io.IOException absent){return null;}}
-    private static Typeface face(File file)throws java.io.IOException {try{Typeface face=Typeface.createFromFile(file);if(face==null)throw new java.io.IOException("Cannot create font");return face;}catch(RuntimeException invalid){throw new java.io.IOException("Invalid font face",invalid);}}
+    private static Typeface face(File file)throws java.io.IOException {try{Typeface face=Typeface.createFromFile(file);if(face==null)throw new java.io.IOException("Cannot create font");rememberMetrics(face,file);return face;}catch(RuntimeException invalid){throw new java.io.IOException("Invalid font face",invalid);}}
+    private static void rememberMetrics(Typeface face,File file){try{int[] metrics=WmFontFile.layoutMetrics(file);if(metrics!=null)METRICS.put(face,metrics);}catch(java.io.IOException unavailable){}}
+    static int cellHeight(Paint paint){
+        int[] m=METRICS.get(paint.getTypeface());
+        if(m==null)return Math.max(1,Math.round(paint.descent()-paint.ascent()));
+        long em16=Math.max(1,Math.round(paint.getTextSize()*16));
+        return (int)Math.min(Integer.MAX_VALUE,(((m[1]*em16/m[0])>>3)+1)>>1);
+    }
+    static int internalLeading(Paint paint){
+        int[] m=METRICS.get(paint.getTypeface());
+        // shortcut: unknown/system faces retain the cell-minus-em estimate until an SFNT source is available.
+        if(m==null)return Math.max(0,(int)Math.ceil(cellHeight(paint)-paint.getTextSize()));
+        float ratio=(float)cellHeight(paint)/m[1];
+        return (int)((short)(m[1]-m[0])*ratio+0.5f);
+    }
+    static int averageWidth(Paint paint){
+        int[] m=METRICS.get(paint.getTypeface());
+        // shortcut: caller-supplied/system Typeface has no SFNT source; use Android's zero advance.
+        if(m==null)return Math.max(1,Math.round(paint.measureText("0")));
+        float ratio=(float)cellHeight(paint)/m[1];
+        return Math.max(1,Math.round((int)(m[2]*ratio+0.5f)*paint.getTextScaleX()));
+    }
+    /** SHGetStyleFont100% compares96/192DPI cells before positive-height creation. */
+    static float pimStyleSize(Typeface face){
+        int[] m=METRICS.get(face);if(m==null)return WmMetrics.FONT;
+        int half=(int)((((m[1]*16L*12/m[0])>>3)+1)>>1),full=(int)((((m[1]*16L*24/m[0])>>3)+1)>>1);
+        int cell=Math.min(2*half,full);return cell==full?24f:(16L*cell*m[0]/m[1])/16f;
+    }
     public static Typeface family(Context c,String id,String fallbackPath,boolean heavy){
         // Keep this historical entry point; all role caching now includes app/pack identity.
         return load(c,fallbackPath,true,heavy);
@@ -114,7 +163,7 @@ public final class WmFonts {
         try {
             if(fallbackFile!=null)fallback=face(fallbackFile);
             File latin=assetFont(c,latinPath);if(latin==null){CACHE.put(key,fallback);return fallback;}
-            if(Build.VERSION.SDK_INT>=29)face=NativeFallback.create(latin,fallbackFile,heavy);
+            if(Build.VERSION.SDK_INT>=29){face=NativeFallback.create(latin,fallbackFile,heavy);rememberMetrics(face,latin);}
             else {
                 // Distinct files avoid the asset Typeface cache: each Korean/weight
                 // pair must have its own identity, including Samsung Regular/Bold.

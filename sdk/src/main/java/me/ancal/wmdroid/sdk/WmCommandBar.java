@@ -29,6 +29,19 @@ public final class WmCommandBar extends LinearLayout implements WmControls.Resty
         setCommand(false,"",null);setCommand(true,"",null);restyle(font,paint);
     }
     public TextView key(boolean right){return right?this.right:left;}
+    private int extendedWidth;
+    // A bar at the bottom of its viewport continues through the Android navigation area.
+    @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+        super.onLayout(changed,l,t,r,b);
+        // Logical bottom: sum offsets up to the viewport's window content.
+        int bottom=getHeight();View child=this;android.view.ViewParent p=getParent();
+        while(p instanceof View&&!(p instanceof WmViewport)){bottom+=child.getTop()-((View)p).getScrollY();child=(View)p;p=p.getParent();}
+        if(!(p instanceof WmViewport))return;
+        WmViewport viewport=(WmViewport)p;
+        if(Math.abs(bottom-child.getHeight())>1)return;
+        int width=getWidth();if(width==extendedWidth)return;
+        extendedWidth=width;viewport.setNavigationRow(paint.extensionRow(width));
+    }
     /** null hides SIP. A custom centre must be cleared before enabling SIP. */
     public void inputMethods(View owner){
         if(owner!=null)for(int i=0;i<centre.getChildCount();i++)if(centre.getChildAt(i)!=sip)throw new IllegalStateException("Command bar centre already owned");
@@ -71,7 +84,7 @@ public final class WmCommandBar extends LinearLayout implements WmControls.Resty
             }
     }
     public void restyle(Typeface font,WmBar paint){
-        this.paint=paint;setBackgroundDrawable(paint);
+        this.paint=paint;setBackgroundDrawable(paint);extendedWidth=0;requestLayout();
         if(sip!=null)sip.restyle(paint);
         for(boolean right:new boolean[]{false,true}){TextView key=key(right);key.setTypeface(font);WmFonts.attach(key,font);styleKey(key,paint);}
     }

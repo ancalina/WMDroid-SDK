@@ -35,6 +35,7 @@ public final class WmStartMenu extends FrameLayout implements WmControls.BackHan
     private final Select selected;private final ListView rows;private final MenuAdapter adapter=new MenuAdapter();
     private final List<Integer> displayed=new ArrayList<>();
     private final java.util.Map<List<String>,Drawable.ConstantState> icons=new java.util.HashMap<>();
+    private final java.util.Map<String,android.content.res.Resources> iconApplications=new java.util.HashMap<>();
     private int generation,iconGeneration,contentHeight;private String iconResources="";private boolean preserveHeldState;
     private final List<String> parents=new ArrayList<>();private String parent="",backLabel="뒤로";
     public WmStartMenu(Context context,List<WmShell.Entry> entries,Typeface font,int accent,Drawable background,Select selected){
@@ -57,11 +58,14 @@ public final class WmStartMenu extends FrameLayout implements WmControls.BackHan
         boolean changed=!sameEntries(entries,false),captionsChanged=!sameEntries(entries,true),appearanceChanged=this.font!=font||this.accent!=accent;
         this.entries=entries==null?new ArrayList<>():new ArrayList<>(entries);this.font=font;this.accent=accent;
         String resources=WmResources.revision(getContext());boolean resourcesChanged=!resources.equals(iconResources);
-        if(resourcesChanged){iconResources=resources;icons.clear();iconGeneration++;}
+        if(resourcesChanged){iconResources=resources;icons.clear();iconApplications.clear();iconGeneration++;}
+        refreshBackground(background);
+        if(!parent.isEmpty()&&!hasFolder(parent)){parent="";parents.clear();changed=true;}if(changed||displayed.isEmpty())render();else if(captionsChanged||appearanceChanged||resourcesChanged)restyleRows();
+    }
+    void refreshBackground(Drawable background){
         GradientDrawable border=new GradientDrawable();border.setColor(Color.TRANSPARENT);border.setStroke(2,Color.BLACK);
         if(background==null){background=WmShell.startBackground(getContext());setTextColor(background instanceof ColorDrawable?Color.BLACK:WmShell.state(getContext()).startTextColor);}
         setBackgroundDrawable(new LayerDrawable(new Drawable[]{background,border}));
-        if(!parent.isEmpty()&&!hasFolder(parent)){parent="";parents.clear();changed=true;}if(changed||displayed.isEmpty())render();else if(captionsChanged||appearanceChanged||resourcesChanged)restyleRows();
     }
     private boolean sameEntries(List<WmShell.Entry> next,boolean compareTitles){
         if(next==null)return entries.isEmpty();if(entries.size()!=next.size())return false;
@@ -83,7 +87,7 @@ public final class WmStartMenu extends FrameLayout implements WmControls.BackHan
     public void setIconPolicy(WmIconPolicy value){
         WmIconPolicy next=value==null?new WmIconPolicy(false,"all","[]"):value;
         if(iconPolicy.enabled==next.enabled&&iconPolicy.mode.equals(next.mode)&&iconPolicy.json.equals(next.json))return;
-        WmIconPolicy previous=iconPolicy;iconPolicy=next;icons.clear();iconGeneration++;
+        WmIconPolicy previous=iconPolicy;iconPolicy=next;icons.clear();iconApplications.clear();iconGeneration++;
         for(int i=0;i<rows.getChildCount();i++)if(rows.getChildAt(i) instanceof MenuRow){
             MenuRow cell=(MenuRow)rows.getChildAt(i);if(cell.boundGeneration!=generation||cell.index<0)continue;WmShell.Entry entry=entries.get(cell.index);
             if(previous.allows(entry.component)!=next.allows(entry.component))cell.image.setImageDrawable(rowIcon(entry));
@@ -96,7 +100,7 @@ public final class WmStartMenu extends FrameLayout implements WmControls.BackHan
     public void dismissFolders(){boolean changed=!parent.isEmpty();parent="";parents.clear();if(changed)render();rows.setSelection(0);clearFocus();for(int i=0;i<rows.getChildCount();i++){rows.getChildAt(i).setPressed(false);rows.getChildAt(i).setSelected(false);}}
     private boolean hasFolder(String id){for(WmShell.Entry entry:entries)if(entry.folder&&id.equals(entry.id))return true;return false;}
     private void render(){
-        preserveHeldState=false;generation++;iconGeneration++;icons.clear();displayed.clear();contentHeight=4;
+        preserveHeldState=false;generation++;iconGeneration++;icons.clear();iconApplications.clear();displayed.clear();contentHeight=4;
         if(!parent.isEmpty()){displayed.add(-1);contentHeight+=36;}
         for(int i=0;i<entries.size();i++){
             WmShell.Entry entry=entries.get(i);if(!parent.equals(entry.parent==null?"":entry.parent))continue;
@@ -183,12 +187,18 @@ public final class WmStartMenu extends FrameLayout implements WmControls.BackHan
     private int selection(){return selection(accent);}
     private ColorStateList captionColors(){return new ColorStateList(new int[][]{{android.R.attr.state_pressed},{android.R.attr.state_selected},{android.R.attr.state_focused},{}},new int[]{Color.WHITE,Color.WHITE,Color.WHITE,textColor});}
     private static int selection(int accent){if(WmColor.isGray(accent))return WmColor.gray(0xff149ca7);float[] hsv=new float[3],theme=new float[3];Color.colorToHSV(0xff149ca7,hsv);Color.colorToHSV(accent,theme);hsv[0]=theme[0];return Color.HSVToColor(hsv);}
+    private android.content.res.Resources applicationResources(String packageName)throws android.content.pm.PackageManager.NameNotFoundException{
+        if(getContext().getPackageName().equals(packageName))return getResources();
+        android.content.res.Resources resources=iconApplications.get(packageName);
+        if(resources==null){resources=getContext().getPackageManager().getResourcesForApplication(packageName);iconApplications.put(packageName,resources);}
+        return resources;
+    }
     private Drawable icon(WmShell.Entry entry){
         String value=entry.icon;
         if(value==null||value.isEmpty())return entry.folder?new BitmapDrawable(getResources(),WmResources.emojiBitmap("📁",64,64)):null;
         try{Uri uri=Uri.parse(value);String scheme=uri.getScheme();
             if("android.resource".equals(scheme)){
-                android.content.res.Resources resources=getContext().getPackageName().equals(uri.getAuthority())?getResources():getContext().getPackageManager().getResourcesForApplication(uri.getAuthority());java.util.List<String> path=uri.getPathSegments();
+                android.content.res.Resources resources=applicationResources(uri.getAuthority());java.util.List<String> path=uri.getPathSegments();
                 int id=path.size()==1?Integer.parseInt(path.get(0)):path.size()==2?resources.getIdentifier(path.get(1),path.get(0),uri.getAuthority()):0;Drawable source=id==0?null:resources.getDrawable(id);
                 if(source!=null&&entry.component.isEmpty()&&"me.ancal.wmdroid".equals(uri.getAuthority())){
                     // Built-in resource IDs now identify transparent geometry placeholders.

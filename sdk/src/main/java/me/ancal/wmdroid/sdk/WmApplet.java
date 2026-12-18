@@ -43,7 +43,7 @@ public abstract class WmApplet extends Activity {
     private final Runnable clockTick=new Runnable(){@Override public void run(){if(!resumed)return;clock.refresh(new java.util.Date(),analogClock);clockHandler.postDelayed(this,60000-System.currentTimeMillis()%60000);}};
 
     @Override public void onCreate(Bundle saved){
-        super.onCreate(saved);if(android.os.Build.VERSION.SDK_INT>=31)Api31.splash(this);getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);getWindow().getDecorView().setSystemUiVisibility(5894);getWindow().setWindowAnimations(0);overridePendingTransition(0,0);
+        super.onCreate(saved);if(android.os.Build.VERSION.SDK_INT>=31)Api31.splash(this);getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);getWindow().setWindowAnimations(0);overridePendingTransition(0,0);
         if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);}
         applyShellState(WmShell.state(this));
         screen=new FrameLayout(this);shellWindow=new WmWindow(this);screen.addView(shellWindow,new FrameLayout.LayoutParams(-1,-1));
@@ -115,7 +115,8 @@ public abstract class WmApplet extends Activity {
         });
     }
     private void applyShellState(WmShell.State next){
-        preparedStart=null;if(startMenu==null)preparedStartBackground=null;startBackgroundVersion++;
+        WmRetro.apply(this,next.retro,next.lineScroll,next.color16,next.pixels,next.lcd);
+        preparedStart=null;startBackgroundVersion++;
         if(!next.available){String font=getIntent().getStringExtra(FONT);if(font!=null)next.font=font;next.hybrid=getIntent().getBooleanExtra(HYBRID,true);next.accent=getIntent().getIntExtra(ACCENT,next.accent);String language=getIntent().getStringExtra(LANGUAGE);if(language!=null)next.language=language;}
         next.font=fontPath(next.font);next.language=WmStrings.language(this,next.language);
         boolean languageChanged=shellState!=null&&!next.language.equals(shellState.language);
@@ -141,12 +142,14 @@ public abstract class WmApplet extends Activity {
         if(resourcesChanged){chromeResources=resources;title.reloadResources();java.util.Arrays.fill(trayIcons,null);for(WmTraySlot tray:trays)if(tray!=null)tray.reloadResources();}
         if(!next.retro)WmPaint.stopReplay(viewport==null?shellWindow:viewport);
         WmControls.localizeTree(footer,next.language);
-        if(languageChanged)WmControls.localizeTree(content,next.language);
+        if(languageChanged){WmControls.localizeTree(content,next.language);WmControls.localizeTree(popup,next.language);}
         if(fontChanged||themeChanged||resourcesChanged||smoothingChanged){WmControls.restyleTree(shellWindow,regular,bold,shade(0xff149ca7),shade(0xffc9e7e9));refreshChrome();}
         if(clockChanged)createClock();
         clock.language(next.language);clock.refresh(new java.util.Date(),analogClock);closeButton(closeOk,closeAction);
         start.setContentDescription(WmStrings.text(this,shellState.language,"시작 메뉴","shell.start_menu.description"));
-        if(startMenu!=null){refreshStartMenu(preparedStartBackground);refreshStartBackground();}
+        if(preparedStartBackground==null)preparedStartBackground=new ColorDrawable(next.startTint?next.startThemeColor:Color.WHITE);
+        if(startMenu!=null)refreshStartMenu(preparedStartBackground);
+        refreshStartBackground();
         if(popup!=null){WmControls.restyleTree(popup,regular,bold,shade(0xff149ca7),shade(0xffc9e7e9));popup.setColors(shade(0xff15afbc),shade(0xff149ca7));}
         if(commandMenu!=null){if(languageChanged)dismissCommandMenu();else if(fontChanged||themeChanged||smoothingChanged)WmControls.restyleTree(commandMenu,regular,bold,shade(0xff149ca7),shade(0xffc9e7e9));}
         refreshTray();
@@ -168,8 +171,13 @@ public abstract class WmApplet extends Activity {
         fontWorker.execute(()->{final android.graphics.drawable.Drawable background=WmShell.startBackground(this,state);
             clockHandler.post(()->{
                 startBackgroundPending=false;if(fontDestroyed)return;
-                if(version!=startBackgroundVersion){if(startMenu!=null)refreshStartBackground();return;}
-                if(startMenu!=null){preparedStartBackground=background;refreshStartMenu(background);}
+                if(version!=startBackgroundVersion){if(resumed)refreshStartBackground();return;}
+                preparedStartBackground=background;
+                if(startMenu!=null){
+                    // Texture arrival does not change entries or their icon policy.
+                    startMenu.refreshBackground(background);
+                    startMenu.setTextColor(background instanceof ColorDrawable?Color.BLACK:shellState.startTextColor);
+                }
             });
         });
     }
@@ -191,7 +199,8 @@ public abstract class WmApplet extends Activity {
         dismissPopup();dismissCommandMenu();
         java.util.List<WmShell.Entry> entries=WmShell.menu(this);
         if(entries.isEmpty())entries.add(new WmShell.Entry("today","",text("오늘"),"","","today",false));
-        if(preparedStart==null){preparedStartBackground=WmShell.startBackground(this,shellState);preparedStart=new WmStartMenu(this,entries,regular,accent,preparedStartBackground,this::openEntry);}
+        if(preparedStartBackground==null)preparedStartBackground=new ColorDrawable(shellState.startTint?shellState.startThemeColor:Color.WHITE);
+        if(preparedStart==null)preparedStart=new WmStartMenu(this,entries,regular,accent,preparedStartBackground,this::openEntry);
         else preparedStart.refresh(entries,regular,accent,preparedStartBackground);
         startMenu=preparedStart;
         if(startMenu.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)startMenu.getParent()).removeView(startMenu);
@@ -262,7 +271,7 @@ public abstract class WmApplet extends Activity {
     protected final void caption(String value){caption.setText(value);}
     protected final TextView label(String value){return WmControls.text(this,regular,value);}
     protected final TextView entry(String value,Runnable action){TextView t=label(value);t.setPadding(WmMetrics.INSET,0,WmMetrics.INSET,0);WmControls.entry(t,shade(0xff149ca7));t.setSoundEffectsEnabled(false);t.setOnClickListener(v->action.run());return t;}
-    protected final TextView tab(String value,boolean selected,Runnable action){TextView t=label(value);t.setGravity(Gravity.CENTER);t.setPadding(16,0,16,0);t.setLayoutParams(new LinearLayout.LayoutParams(WmControls.tabWidth(t),WmMetrics.TAB));tabSelected(t,selected);t.setOnClickListener(v->action.run());return t;}
+    protected final TextView tab(String value,boolean selected,Runnable action){TextView t=label(value);t.setGravity(Gravity.CENTER);t.setPadding(10,0,10,0);t.setLayoutParams(new LinearLayout.LayoutParams(WmControls.tabWidth(t),WmControls.tabHeight(t)));tabSelected(t,selected);t.setOnClickListener(v->action.run());return t;}
     protected final void tabSelected(TextView tab,boolean selected){WmControls.tab(tab,selected,shade(0xffc9e7e9));}
     protected final TextView softKey(String value,boolean right,Runnable action){TextView t=label(value==null?"":value);footer.styleKey(t);t.setEnabled(action!=null);if(action!=null)t.setOnClickListener(v->action.run());t.setLayoutParams(new LinearLayout.LayoutParams(WmCommandBar.KEY_WIDTH,WmMetrics.BAR));return t;}
     protected final void softKeys(String left,Runnable leftAction,String right,Runnable rightAction){dismissCommandMenu();footer.setCommands(left,leftAction,right,rightAction);}

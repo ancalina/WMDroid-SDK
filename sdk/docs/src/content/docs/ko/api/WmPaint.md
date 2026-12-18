@@ -48,7 +48,7 @@ public static Options from(WmShell.State state);
 
 `enabled`는 기능 사용, `scan`은 위에서 아래로 표시, `repaint`는 표시 완료 후 한 번 깜빡임입니다. `delay` 기본 120 ms, `lines` 기본 64 논리 픽셀, `scale` 기본 1000입니다. scale 1000은 1배입니다. `Options.from(state)`는 현재 설정을 새 Options로 복사합니다.
 
-실행 시 raw delay는 0–1500 ms, lines는 8–256, scale은 250–4000으로 제한합니다. 초기 대기는 `round(clamp(delay,0,1500)*clamp(scale,250,4000)/1000)` ms이며 최대 6000 ms입니다. delayServed이면 0입니다. 각 band의 기본 간격은 16 ms입니다. Role 배수는 MENU 0.5, POPUP 1, FORM 1.25, GRID 1.5, CALENDAR 1.75입니다. band 간격에 role과 scale을 곱합니다. MENU의 초기 delay는 1/4입니다. repaint는 완료 후 60 ms 대기와 40 ms 공백에 scale을 적용합니다.
+실행 시 raw delay는 0–1500 ms, lines는 8–256, scale은 250–4000으로 제한합니다. 초기 대기는 `round(clamp(delay,0,1500)*clamp(scale,250,4000)/1000)` ms이며 최대 6000 ms입니다. delayServed이면 0입니다. 각 band의 기본 간격은 16 ms입니다. Role 배수는 MENU 0.5, POPUP 1, FORM 1.25, GRID 1.5, CALENDAR 1.75입니다. band 간격에 role과 scale을 곱합니다. MENU의 초기 delay는 1/4이고 POPUP은 0입니다. MENU와 POPUP에는 대기 커서를 표시하지 않습니다. repaint는 완료 후 60 ms 대기와 40 ms 공백에 scale을 적용합니다.
 
 ## replay
 

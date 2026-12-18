@@ -52,9 +52,12 @@ Choose a task below, then open the class reference for exact signatures and cons
 - [WmBoxSelect](/en/api/wmboxselect/): Manages single or multiple text-cell selections with a bit mask.
 - [WmThreeStateCheck](/en/api/wmthreestatecheck/): CheckBox that cycles through unchecked, checked, and indeterminate states.
 - [WmScrollView](/en/api/wmscrollview/): Combines finger scrolling with a WM scrollbar.
+- [WmLineScrollView](/en/api/wmlinescrollview/): ScrollView that follows the old-device line-scroll policy.
+- [WmTrackBar](/en/api/wmtrackbar/): Discrete WM trackbar for a stepped value.
 - [WmScrollBar](/en/api/wmscrollbar/): Vertical scrollbar that controls a Host pixel offset.
 - [WmTabStrip](/en/api/wmtabstrip/): Places bottom tabs and overflow arrows below the content.
 - [WmTabDrawable](/en/api/wmtabdrawable/): Draws selected or unselected bottom-tab backgrounds and borders.
+- [WmProgressBar](/en/api/wmprogressbar/): Segmented WM progress bar.
 - [WmPropertySheet](/en/api/wmpropertysheet/): Manages retained pages, bottom tabs, selection, and Apply or Cancel gates.
 - [WmListSettingsPane](/en/api/wmlistsettingspane/): Settings container that lays out a list and a right command column.
 - [WmSettingsView](/en/api/wmsettingsview/): Builds settings tabs and icon grids from owner-supplied categories and artwork.
@@ -89,6 +92,8 @@ Choose a task below, then open the class reference for exact signatures and cons
 - [WmColor](/en/api/wmcolor/): WM-style HSB conversion and hue changes for existing Bitmaps.
 - [WmPalette](/en/api/wmpalette/): Functions for deriving highlight and control-face colors and interpolating ARGB.
 - [WmPaint](/en/api/wmpaint/): Container that reveals a client area from top to bottom using the old-device behavior settings.
+- [WmRetro](/en/api/wmretro/): Applies old-device line scrolling and 16-bit colour.
+- [WmWaitCursor](/en/api/wmwaitcursor/): WM busy wheel over busy content.
 - [WmTouchFeedback](/en/api/wmtouchfeedback/): Asynchronous SoundPool playback of pack soft/loud touch WAV files.
 - [WmTouchSoundOptions](/en/api/wmtouchsoundoptions/): Controls for enabling touch sound and selecting soft/loud playback.
 - [WmVolumeFeedback](/en/api/wmvolumefeedback/): Media and ring preview sounds selected by volume-control step.
@@ -109,6 +114,7 @@ Choose a task below, then open the class reference for exact signatures and cons
 - [WmDateTimeField](/en/api/wmdatetimefield/): Combines a segmented date field and editable time combo.
 - [WmTimeFormat](/en/api/wmtimeformat/): Builds Calendar details and minute-level time captions.
 - [WmTaskEditor](/en/api/wmtaskeditor/): Task/Notes editor with nullable dates, priority, completion, categories and sensitivity.
+- [WmTasksView](/en/api/wmtasksview/): Tasks list with completion boxes, priority marks, due dates and an optional entry bar.
 - [WmAppointmentEditor](/en/api/wmappointmenteditor/): Two-page Appointment/Notes editor for subject, location, start/end, all-day, recurrence, reminder, busy status, and sensitivity.
 - [WmAppointmentText](/en/api/wmappointmenttext/): Applies NUL termination and empty-subject fallback at the appointment save boundary.
 - [WmAppointmentReminder](/en/api/wmappointmentreminder/): Displays relative reminder enablement, quantity, and unit.
@@ -126,10 +132,13 @@ Choose a task below, then open the class reference for exact signatures and cons
 - [WmPhoneKeypad](/en/api/wmphonekeypad/): 4×4 telephone keypad.
 - [WmPhoneView](/en/api/wmphoneview/): Client for number entry, status, voicemail, and keypad.
 - [WmSpeedDialView](/en/api/wmspeeddialview/): List of speed-dial slots and contact names.
+- [WmAttendeesView](/en/api/wmattendeesview/): Displays a read-only grouped attendee roster.
+- [WmChangeHistory](/en/api/wmchangehistory/): Field-keyed undo/redo with 50 records and owner-supplied immutable snapshots.
 - [WmContactsView](/en/api/wmcontactsview/): Displays contact search, ASCII initial groups, and contact rows.
 - [WmContactSummaryView](/en/api/wmcontactsummaryview/): Displays a contact name, company, job title, phone/link/address actions, and a read-only Notes tab.
 - [WmContactDetailsView](/en/api/wmcontactdetailsview/): Edits contact drafts in Details and Notes tabs.
 - [WmContactSubcardView](/en/api/wmcontactsubcardview/): Edits individual components of a contact name or address.
+- [WmAccountsView](/en/api/wmaccountsview/): Messaging account picker with unread counts and an optional second line.
 
 ## Documents and media
 
